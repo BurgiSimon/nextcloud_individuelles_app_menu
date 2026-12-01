@@ -4,6 +4,8 @@ A Nextcloud app (34 and 35) that shows apps as sortable icons in the header, in 
 style of the navigation bar of Nextcloud 33 and earlier. Anyone who prefers
 Nextcloud's current apps menu can switch back to it.
 
+![The header with app icons; hovering the bar shows the app names](screenshots/header-bar.png)
+
 Its features follow the [Better app menu](https://apps.nextcloud.com/apps/better_app_menu)
 app by Timo Triebensky (AGPL-3.0), reimplemented from scratch, with two additions:
 
@@ -30,11 +32,29 @@ app by Timo Triebensky (AGPL-3.0), reimplemented from scratch, with two addition
 - Quick actions from Nextcloud's apps menu (e.g. Office's *Text document*) stay
   reachable in the ⋯ menu.
 
+## Screenshots
+
+**The ⋯ menu** with apps that do not fit, the app store entry, quick actions and the
+ordering switch (German, dark theme):
+
+<img src="screenshots/overflow-menu-de-dark.png" alt="The overflow menu in German and dark theme" width="560">
+
+**Administration > Header app menu**: the default menu for users, and the default
+icon order with the apps kept in the overflow menu:
+
+<img src="screenshots/admin-settings.png" alt="Admin settings with the default menu choice and the default order" width="640">
+
+**Personal > Appearance and accessibility**: each user's own menu, order and
+overflow apps:
+
+<img src="screenshots/personal-settings.png" alt="Personal navigation bar settings" width="640">
+
 ## Install
 
 1. Put the app into an apps directory, usually `custom_apps/`. The folder must be
-   named after the app id, `header_app_menu`. Either extract a release tarball
-   (built with `make appstore`, see below):
+   named after the app id, `header_app_menu`. Either extract the tarball from the
+   [Releases](https://github.com/BurgiSimon/nextcloud_individuelles_app_menu/releases)
+   page (or build it yourself with `make appstore`, see below):
 
    ```bash
    tar -xzf header_app_menu-1.0.0.tar.gz -C /var/www/nextcloud/custom_apps
