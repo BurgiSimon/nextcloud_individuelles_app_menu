@@ -122,6 +122,21 @@ The frontend is plain JavaScript (`js/`, `css/`), so there is no build step.
 | `make l10n` | regenerate `l10n/` from `l10n/translations.py` |
 | `make appstore` | validate `info.xml` and write `build/artifacts/header_app_menu-<version>.tar.gz` |
 
+## Releasing
+
+1. Set the new `<version>` in `appinfo/info.xml`, commit and push to `main`.
+2. On GitHub, open *Releases > Draft a new release*, create the tag `v<version>`
+   (for example `v1.1.0`) on `main`, and publish the release.
+3. The *Release tarball* workflow (`.github/workflows/release.yml`) then runs the unit
+   tests, builds `header_app_menu-<version>.tar.gz` with `make appstore`, and attaches
+   it to the release together with a `.sha256` checksum file. If the tag does not match
+   the version in `info.xml`, it stops without attaching anything.
+
+GitHub takes the workflow for a release from the tagged commit, so a release whose tag
+points at a commit from before the workflow existed (such as `v1.0.0`) does not start
+it. For those, open *Actions > Release tarball > Run workflow* and enter the tag.
+Running the workflow again replaces the attached files.
+
 ## License
 
 AGPL-3.0-or-later, see `LICENSE`.
