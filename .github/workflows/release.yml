@@ -1,0 +1,151 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Builds the app tarball and attaches it, with its SHA-256 checksum, to a GitHub release.
+#
+# - Publishing a release runs this automatically. The release tag must match <version>
+#   in appinfo/info.xml, with or without a leading "v" (v1.2.0 or 1.2.0).
+# - "Run workflow" in the Actions tab does the same for an existing release, given its
+#   tag. Use it for releases whose tag points at a commit from before this file existed:
+#   GitHub takes the workflow for a release event from the tagged commit, so publishing
+#   such a release does not start it.
+#
+# Running it again replaces the files already attached to the release.
+
+name: Release tarball
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing release, e.g. v1.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+
+      # 8.3, not 8.2: the dev tools (Psalm 6) need PHP 8.3.16 or later to install.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install PHP dev dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: PHPUnit
+        run: vendor/bin/phpunit -c tests/phpunit.xml
+
+      - name: Node tests of the header logic
+        run: node --test 'tests/js/*.test.mjs'
+
+  tarball:
+    name: Build and attach the tarball
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      # Passed through the environment, never pasted into a script.
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+
+      - name: Check the tag against appinfo/info.xml
+        run: |
+          case "$TAG" in
+            '' | *[!A-Za-z0-9._-]*)
+              echo "::error::Unexpected tag name: '$TAG'"
+              exit 1
+              ;;
+          esac
+          app=$(sed -n 's:.*<id>\(.*\)</id>.*:\1:p' appinfo/info.xml | head -n 1)
+          version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' appinfo/info.xml | head -n 1)
+          if [ -z "$app" ] || [ -z "$version" ]; then
+            echo "::error file=appinfo/info.xml::Could not read <id> and <version>."
+            exit 1
+          fi
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error file=appinfo/info.xml::Tag $TAG does not match <version>$version</version>. Set the version in appinfo/info.xml, or tag the release v$version."
+            exit 1
+          fi
+          {
+            echo "APP_ID=$app"
+            echo "VERSION=$version"
+            echo "TARBALL=build/artifacts/$app-$version.tar.gz"
+          } >> "$GITHUB_ENV"
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxml2-utils rsync
+
+      # Validates appinfo/info.xml against the app store schema, then packages
+      # everything not listed in .nextcloudignore.
+      - name: Build the tarball
+        run: make appstore
+
+      - name: Check the tarball
+        run: |
+          test -f "$TARBALL"
+          listing=$(tar -tzf "$TARBALL")
+          for required in appinfo/info.xml lib/AppInfo/Application.php "js/$APP_ID-main.js" l10n/de.js; do
+            if ! grep -qxF "$APP_ID/$required" <<< "$listing"; then
+              echo "::error::$required is missing from the tarball."
+              exit 1
+            fi
+          done
+          if grep -v "^$APP_ID/" <<< "$listing"; then
+            echo "::error::Everything in the tarball must be inside $APP_ID/."
+            exit 1
+          fi
+          if grep -E "^$APP_ID/(\.github|tests|vendor|node_modules|playwright|screenshots|build)/" <<< "$listing"; then
+            echo "::error::Development files ended up in the tarball; check .nextcloudignore."
+            exit 1
+          fi
+          (cd "$(dirname "$TARBALL")" && sha256sum "$(basename "$TARBALL")" > "$(basename "$TARBALL").sha256")
+          cat "$TARBALL.sha256"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$TARBALL" "$TARBALL.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Summary
+        run: |
+          {
+            echo "### $APP_ID $VERSION"
+            echo
+            echo "Attached to release \`$TAG\`:"
+            echo
+            echo "- \`$(basename "$TARBALL")\`"
+            echo "- \`$(basename "$TARBALL").sha256\`: \`$(cut -d ' ' -f 1 "$TARBALL.sha256")\`"
+          } >> "$GITHUB_STEP_SUMMARY"
