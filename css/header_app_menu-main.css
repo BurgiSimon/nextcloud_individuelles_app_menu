@@ -17,7 +17,13 @@
 
 #header .header-app-menu {
 	--header-app-menu-growth: calc(var(--default-grid-baseline, 4px) * 5);
-	--header-app-menu-text: var(--color-background-plain-text, var(--color-primary-text));
+	/*
+	 * Icons and labels use the text colour for the primary colour (white for most
+	 * themes), as Better app menu does. Nextcloud's own header text colour
+	 * (--color-background-plain-text) turns black on light backgrounds, and black
+	 * at the bar's reduced opacity reads as grey.
+	 */
+	--header-app-menu-text: var(--color-primary-text, var(--color-primary-element-text, #fff));
 	position: relative;
 	display: flex;
 	align-items: stretch;
