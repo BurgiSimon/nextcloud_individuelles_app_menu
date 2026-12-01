@@ -1,0 +1,19 @@
+{
+    "name": "header_app_menu",
+    "version": "1.0.0",
+    "description": "Header app menu",
+    "license": "AGPL-3.0-or-later",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test:js": "node --test 'tests/js/*.test.mjs'",
+        "playwright": "playwright test",
+        "playwright:install": "playwright install chromium"
+    },
+    "devDependencies": {
+        "@playwright/test": "1.63.0"
+    },
+    "engines": {
+        "node": ">=20.19"
+    }
+}

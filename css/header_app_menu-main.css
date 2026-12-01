@@ -1,0 +1,440 @@
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * The header icon bar. Loaded only for users who get it.
+ */
+
+/* Nextcloud's own apps menu goes away only once the bar is mounted next to it. */
+#header .header-start:has(> .header-app-menu) .app-menu,
+#header .header-start:has(> .header-app-menu) #header-start__appmenu {
+	display: none !important;
+}
+
+#header .header-start:has(> .header-app-menu) {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+#header .header-app-menu {
+	--header-app-menu-growth: calc(var(--default-grid-baseline, 4px) * 5);
+	--header-app-menu-text: var(--color-background-plain-text, var(--color-primary-text));
+	position: relative;
+	display: flex;
+	align-items: stretch;
+	flex: 1 1 auto;
+	width: 0;
+	min-width: 0;
+	height: var(--header-height);
+}
+
+#header .header-app-menu [hidden] {
+	display: none !important;
+}
+
+/* Icons */
+
+#header .header-app-menu__glyph {
+	display: block;
+	width: 20px;
+	height: 20px;
+	flex: 0 0 auto;
+	opacity: .7;
+	transition: margin-block-end var(--animation-quick) ease-in-out, opacity var(--animation-quick) ease-in-out;
+}
+
+#header .header-app-menu__glyph--mask {
+	background-color: var(--header-app-menu-text);
+	mask: var(--header-app-menu-icon) center / contain no-repeat;
+	-webkit-mask: var(--header-app-menu-icon) center / contain no-repeat;
+}
+
+#header .header-app-menu__link:hover .header-app-menu__glyph,
+#header .header-app-menu__link:focus-visible .header-app-menu__glyph,
+#header .header-app-menu__entry--active .header-app-menu__glyph,
+#header .header-app-menu__more-button:hover .header-app-menu__glyph,
+#header .header-app-menu__more-button:focus-visible .header-app-menu__glyph,
+#header .header-app-menu__more-button[aria-expanded="true"] .header-app-menu__glyph,
+#header .header-app-menu__more--active .header-app-menu__glyph {
+	opacity: 1;
+}
+
+/* The bar */
+
+#header .header-app-menu__list {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow: hidden;
+}
+
+#header .header-app-menu__list:hover,
+#header .header-app-menu__list:focus-within {
+	overflow: visible;
+}
+
+#header .header-app-menu__entry,
+#header .header-app-menu__more {
+	position: relative;
+	flex: 0 0 var(--header-height);
+	width: var(--header-height);
+	height: 100%;
+}
+
+#header .header-app-menu__link,
+#header .header-app-menu__more-button {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--header-app-menu-text);
+	font-size: 12px;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+#header .header-app-menu__link:focus-visible,
+#header .header-app-menu__more-button:focus-visible {
+	outline: 2px solid var(--header-app-menu-text);
+	outline-offset: -2px;
+	border-radius: var(--border-radius-element, 8px);
+}
+
+#header .header-app-menu__label {
+	position: absolute;
+	inset-inline-start: 50%;
+	top: calc(50% + 2px);
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	line-height: 1.2;
+	letter-spacing: -.5px;
+	text-align: center;
+	color: var(--header-app-menu-text);
+	opacity: 0;
+	transform: translateX(-50%);
+	pointer-events: none;
+	transition: opacity var(--animation-quick) ease-in-out, max-width var(--animation-quick) ease-in-out;
+}
+
+[dir="rtl"] #header .header-app-menu__label {
+	transform: translateX(50%);
+}
+
+/* Hovering the bar shows every label under its icon, like the bar of Nextcloud 33. */
+#header .header-app-menu__list:hover .header-app-menu__glyph,
+#header .header-app-menu__list:focus-within .header-app-menu__glyph {
+	margin-block-end: 1lh;
+	opacity: .5;
+}
+
+#header .header-app-menu__list:hover .header-app-menu__label,
+#header .header-app-menu__list:focus-within .header-app-menu__label {
+	opacity: 1;
+}
+
+#header .header-app-menu__entry:hover .header-app-menu__glyph,
+#header .header-app-menu__entry:focus-within .header-app-menu__glyph {
+	opacity: 1 !important;
+}
+
+#header .header-app-menu__entry:hover .header-app-menu__label,
+#header .header-app-menu__entry:focus-within .header-app-menu__label {
+	font-weight: 600;
+}
+
+#header .header-app-menu__entry--active .header-app-menu__label {
+	font-weight: bold;
+}
+
+/* A long name may borrow some room from its neighbours while hovered. */
+#header .header-app-menu__entry--truncated:hover .header-app-menu__label,
+#header .header-app-menu__entry--truncated:focus-within .header-app-menu__label {
+	max-width: calc(var(--header-height) + var(--header-app-menu-growth));
+	z-index: 1;
+}
+
+#header .header-app-menu__entry--truncated:hover + .header-app-menu__entry .header-app-menu__label,
+#header .header-app-menu__entry--truncated:focus-within + .header-app-menu__entry .header-app-menu__label,
+#header .header-app-menu__entry:has(+ .header-app-menu__entry--truncated:hover) .header-app-menu__label,
+#header .header-app-menu__entry:has(+ .header-app-menu__entry--truncated:focus-within) .header-app-menu__label {
+	max-width: calc(var(--header-height) - var(--header-app-menu-growth));
+	font-weight: normal;
+}
+
+/* Active app and unread marks */
+
+#header .header-app-menu__entry--active::after,
+#header .header-app-menu__more--active::after {
+	content: '';
+	position: absolute;
+	inset-inline-start: 50%;
+	bottom: 3px;
+	width: 20px;
+	height: 2px;
+	border-radius: 2px;
+	background-color: var(--header-app-menu-text);
+	transform: translateX(-50%);
+	pointer-events: none;
+	transition: opacity var(--animation-quick) ease-in-out;
+}
+
+[dir="rtl"] #header .header-app-menu__entry--active::after,
+[dir="rtl"] #header .header-app-menu__more--active::after {
+	transform: translateX(50%);
+}
+
+#header .header-app-menu__unread {
+	position: absolute;
+	top: 6px;
+	inset-inline-end: 6px;
+	width: 8px;
+	height: 8px;
+	box-sizing: border-box;
+	border: 1px solid var(--color-primary-element, var(--color-primary));
+	border-radius: 50%;
+	background-color: var(--color-element-error, var(--color-error));
+	transition: opacity var(--animation-quick) ease-in-out;
+}
+
+#header .header-app-menu__list:hover .header-app-menu__entry--active::after,
+#header .header-app-menu__list:focus-within .header-app-menu__entry--active::after,
+#header .header-app-menu__list:hover .header-app-menu__unread,
+#header .header-app-menu__list:focus-within .header-app-menu__unread {
+	opacity: 0;
+}
+
+/* The overflow menu */
+
+#header .header-app-menu__overflow {
+	position: absolute;
+	z-index: 2000;
+	top: 100%;
+	inset-inline-end: 0;
+	min-width: 220px;
+	max-width: min(450px, 80vw);
+	max-height: calc(100vh - var(--header-height) - var(--default-grid-baseline, 4px));
+	margin: 0;
+	padding: var(--default-grid-baseline, 4px);
+	overflow-x: hidden;
+	overflow-y: auto;
+	box-sizing: border-box;
+	border-radius: var(--border-radius-container, var(--border-radius-large, 12px));
+	background-color: var(--color-main-background);
+	box-shadow: 0 2px 8px var(--color-box-shadow);
+	color: var(--color-main-text);
+	text-align: start;
+	white-space: normal;
+}
+
+#header .header-app-menu__overflow--align-start {
+	inset-inline-end: auto;
+	inset-inline-start: 0;
+}
+
+#header .header-app-menu__overflow-link,
+#header .header-app-menu__overflow button {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: calc(var(--default-grid-baseline, 4px) * 2);
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--default-clickable-area, 34px);
+	margin: 0;
+	padding: var(--default-grid-baseline, 4px) calc(var(--default-grid-baseline, 4px) * 2);
+	border: 0;
+	border-radius: var(--border-radius-element, 8px);
+	background: transparent;
+	color: var(--color-main-text);
+	font-size: var(--default-font-size, 15px);
+	font-weight: normal;
+	line-height: 1.2;
+	text-align: start;
+	text-decoration: none;
+	opacity: 1;
+	cursor: pointer;
+}
+
+#header .header-app-menu__overflow-link:hover,
+#header .header-app-menu__overflow-link:focus-visible,
+#header .header-app-menu__overflow button:hover,
+#header .header-app-menu__overflow button:focus-visible {
+	background-color: var(--color-background-hover);
+}
+
+#header .header-app-menu__overflow-link:focus-visible,
+#header .header-app-menu__overflow button:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: -2px;
+}
+
+#header .header-app-menu__overflow button:disabled {
+	opacity: .5;
+	cursor: default;
+	background: transparent;
+}
+
+#header .header-app-menu__overflow .header-app-menu__glyph {
+	opacity: 1;
+}
+
+#header .header-app-menu__overflow .header-app-menu__glyph--mask {
+	background-color: var(--color-main-text);
+}
+
+#header .header-app-menu__overflow-link--active .header-app-menu__overflow-label {
+	font-weight: bold;
+}
+
+#header .header-app-menu__overflow-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#header .header-app-menu__overflow-unread {
+	width: 8px;
+	height: 8px;
+	flex: 0 0 auto;
+	margin-inline-start: auto;
+	border-radius: 50%;
+	background-color: var(--color-element-error, var(--color-error));
+}
+
+#header .header-app-menu__overflow-hidden,
+#header .header-app-menu__overflow-actions {
+	margin: var(--default-grid-baseline, 4px) 0;
+	padding: var(--default-grid-baseline, 4px) 0;
+	border: 1px solid transparent;
+	border-radius: var(--border-radius-element, 8px);
+}
+
+#header .header-app-menu--ordering .header-app-menu__overflow-hidden {
+	padding-inline: var(--default-grid-baseline, 4px);
+	border-color: var(--color-border-maxcontrast, var(--color-border));
+	border-style: dashed;
+}
+
+#header .header-app-menu__overflow-hidden--drop {
+	border-color: var(--color-primary-element) !important;
+	border-style: solid !important;
+	background-color: var(--color-background-hover);
+}
+
+#header .header-app-menu__overflow-heading,
+#header .header-app-menu__overflow-empty,
+#header .header-app-menu__overflow-hint {
+	padding: var(--default-grid-baseline, 4px) calc(var(--default-grid-baseline, 4px) * 2);
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
+	line-height: 1.3;
+}
+
+#header .header-app-menu__overflow-heading {
+	font-weight: bold;
+}
+
+#header .header-app-menu__overflow-separator {
+	height: 0;
+	margin: var(--default-grid-baseline, 4px) 0;
+	border-top: 1px solid var(--color-border);
+}
+
+#header .header-app-menu__order-toggle::before {
+	content: '';
+	width: 14px;
+	height: 14px;
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: 3px;
+}
+
+#header .header-app-menu__order-toggle[aria-checked="true"]::before {
+	border-color: var(--color-primary-element);
+	background-color: var(--color-primary-element);
+	box-shadow: inset 0 0 0 2px var(--color-main-background);
+}
+
+/* Ordering mode */
+
+#header .header-app-menu--ordering .header-app-menu__list {
+	outline: 1px dashed var(--header-app-menu-text);
+	outline-offset: -4px;
+	border-radius: var(--border-radius-element, 8px);
+}
+
+#header .header-app-menu--ordering .header-app-menu__link,
+#header .header-app-menu--ordering .header-app-menu__overflow-link[draggable="true"] {
+	cursor: grab;
+}
+
+#header .header-app-menu--ordering .header-app-menu__link:active,
+#header .header-app-menu--ordering .header-app-menu__overflow-link[draggable="true"]:active {
+	cursor: grabbing;
+}
+
+#header .header-app-menu__drop-before,
+#header .header-app-menu__drop-after {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: -2px;
+}
+
+#header .header-app-menu__entry.header-app-menu__drop-before,
+#header .header-app-menu__entry.header-app-menu__drop-after {
+	outline-color: var(--header-app-menu-text);
+}
+
+#header .header-app-menu__entry.header-app-menu__drop-before {
+	box-shadow: inset 3px 0 0 var(--header-app-menu-text);
+}
+
+#header .header-app-menu__entry.header-app-menu__drop-after {
+	box-shadow: inset -3px 0 0 var(--header-app-menu-text);
+}
+
+#header .header-app-menu__status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#header .header-app-menu__glyph,
+	#header .header-app-menu__label,
+	#header .header-app-menu__entry--active::after,
+	#header .header-app-menu__unread {
+		transition: none;
+	}
+}
+
+@media (forced-colors: active) {
+	#header .header-app-menu__glyph--mask,
+	#header .header-app-menu__entry--active::after,
+	#header .header-app-menu__more--active::after,
+	#header .header-app-menu__unread {
+		background-color: CanvasText;
+	}
+}

@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!--
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>header_app_menu</id>
+	<name>Header app menu</name>
+	<name lang="de">App-Menü in der Kopfzeile</name>
+	<summary>Show apps as sortable icons in the header</summary>
+	<summary lang="de">Apps als sortierbare Symbole in der Kopfzeile anzeigen</summary>
+	<description><![CDATA[
+Shows apps as drag & drop sortable icons in the header, in the style of the navigation bar from Nextcloud 33 and earlier.
+Anyone who prefers the current menu can switch back to it.
+
+- Icons that do not fit go into one "More apps" menu and return when the header has room again.
+- Administrators set a default order and can keep chosen apps in the overflow menu.
+- Administrators choose whether users get the icon bar or the original apps menu by default.
+- Each user inherits the defaults until they save their own order, rearrange icons, hide apps in the overflow menu or pick a menu.
+- The original apps menu keeps Nextcloud's own order.
+- Settings of the "Better app menu" app are imported on installation.
+]]></description>
+	<description lang="de"><![CDATA[
+Zeigt Apps als per Drag & Drop sortierbare Symbole in der Kopfzeile, im Stil der Navigationsleiste von Nextcloud 33 und älter.
+Wer das aktuelle Menü bevorzugt, kann zu diesem zurückwechseln.
+
+- Symbole, die nicht passen, landen in einem Menü „Weitere Apps“ und kehren zurück, sobald wieder Platz ist.
+- Administratoren legen eine Standardreihenfolge fest und können ausgewählte Apps im Überlaufmenü behalten.
+- Administratoren bestimmen, ob Benutzer standardmässig die App-Symbole oder das ursprüngliche App-Menü erhalten.
+- Benutzer übernehmen die Vorgaben, bis sie eine eigene Reihenfolge speichern, Symbole umordnen, Apps ins Überlaufmenü verschieben oder ein Menü wählen.
+- Das ursprüngliche App-Menü behält die Reihenfolge von Nextcloud.
+- Einstellungen der App „Better app menu“ werden bei der Installation übernommen.
+]]></description>
+	<version>1.0.0</version>
+	<licence>agpl</licence>
+	<author homepage="https://github.com/BurgiSimon">BurgiSimon</author>
+	<namespace>HeaderAppMenu</namespace>
+	<category>customization</category>
+	<website>https://github.com/BurgiSimon/nextcloud_individuelles_app_menu</website>
+	<bugs>https://github.com/BurgiSimon/nextcloud_individuelles_app_menu/issues</bugs>
+	<repository type="git">https://github.com/BurgiSimon/nextcloud_individuelles_app_menu.git</repository>
+	<dependencies>
+		<php min-version="8.2"/>
+		<nextcloud min-version="34" max-version="35"/>
+	</dependencies>
+	<repair-steps>
+		<install>
+			<step>OCA\HeaderAppMenu\Migration\ImportBetterAppMenuSettings</step>
+		</install>
+	</repair-steps>
+	<commands>
+		<command>OCA\HeaderAppMenu\Command\ImportBetterAppMenu</command>
+	</commands>
+	<settings>
+		<admin>OCA\HeaderAppMenu\Settings\AdminSettings</admin>
+		<admin-section>OCA\HeaderAppMenu\Settings\AdminSection</admin-section>
+		<personal>OCA\HeaderAppMenu\Settings\PersonalSettings</personal>
+	</settings>
+</info>

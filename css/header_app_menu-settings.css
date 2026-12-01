@@ -1,0 +1,199 @@
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * The admin form and the personal form.
+ */
+
+/*
+ * Nextcloud's own "Navigation bar settings" block (theming) orders the original apps
+ * menu. While the user has the icon bar, this app's block replaces it; once the user
+ * switches to the original menu, Nextcloud's block is back.
+ */
+body:has(#header-app-menu-personal:not(.header-app-menu-settings--locked)) #settings-personal-theming .settings-section:has([data-test-id="btn-apporder-reset"]) {
+	display: none !important;
+}
+
+/* The personal block sits below theming's Vue sections; match their frame. */
+#header-app-menu-personal {
+	display: block;
+	box-sizing: border-box;
+	width: min(900px, calc(100% - var(--default-grid-baseline, 4px) * 14));
+	margin: calc(var(--default-grid-baseline, 4px) * 7);
+	padding: 0 0 calc(var(--default-grid-baseline, 4px) * 5);
+	border-bottom: 1px solid var(--color-border);
+}
+
+#header-app-menu-personal:last-child {
+	border-bottom: 0;
+}
+
+#header-app-menu-personal h2 {
+	margin-top: 0;
+	font-size: 20px;
+	font-weight: bold;
+}
+
+.header-app-menu-settings h3 {
+	margin-top: calc(var(--default-grid-baseline, 4px) * 5);
+	margin-bottom: var(--default-grid-baseline, 4px);
+	font-size: 16px;
+	font-weight: bold;
+}
+
+.header-app-menu-settings .settings-hint {
+	margin-top: 0;
+	margin-bottom: calc(var(--default-grid-baseline, 4px) * 2);
+}
+
+.header-app-menu-settings__option {
+	position: relative;
+	margin-bottom: calc(var(--default-grid-baseline, 4px) * 2);
+}
+
+/* Firefox stretches an absolutely positioned legacy checkbox over the page. */
+.header-app-menu-settings__option input.checkbox,
+.header-app-menu-settings__option input.radio,
+.header-app-menu-settings__hide input.checkbox {
+	inset-inline-start: 0;
+	top: 0;
+	width: 1px;
+	height: 1px;
+	clip: rect(0, 0, 0, 0);
+	clip-path: inset(50%);
+	appearance: none;
+}
+
+.header-app-menu-settings__radios {
+	margin-bottom: var(--default-grid-baseline, 4px);
+}
+
+.header-app-menu-settings__default {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--default-grid-baseline, 4px) calc(var(--default-grid-baseline, 4px) * 2);
+}
+
+.header-app-menu-settings button.header-app-menu-settings__link {
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--color-primary-element);
+	font-weight: normal;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+/* While the original menu is chosen, the icon settings do not apply. */
+.header-app-menu-settings--locked .header-app-menu-settings__list,
+.header-app-menu-settings--locked .header-app-menu-settings__option--lockable,
+.header-app-menu-settings--locked .header-app-menu-settings__actions {
+	opacity: .5;
+}
+
+.header-app-menu-settings--locked .header-app-menu-settings__item,
+.header-app-menu-settings--locked .header-app-menu-settings__item:active,
+.header-app-menu-settings--locked .header-app-menu-settings__option--lockable label,
+.header-app-menu-settings--locked .header-app-menu-settings__hide,
+.header-app-menu-settings--locked .header-app-menu-settings__hide label {
+	cursor: default;
+}
+
+/* The sortable list */
+
+.header-app-menu-settings__list {
+	max-width: 34rem;
+	margin: calc(var(--default-grid-baseline, 4px) * 3) 0;
+	padding: 0;
+	list-style: none;
+}
+
+.header-app-menu-settings__item {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--default-grid-baseline, 4px) * 2);
+	margin: 0 0 var(--default-grid-baseline, 4px);
+	padding: var(--default-grid-baseline, 4px);
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-element, 8px);
+	background-color: var(--color-main-background);
+	cursor: grab;
+}
+
+.header-app-menu-settings__item:active {
+	cursor: grabbing;
+}
+
+.header-app-menu-settings__item--drop-before {
+	box-shadow: inset 0 3px 0 var(--color-primary-element);
+}
+
+.header-app-menu-settings__item--drop-after {
+	box-shadow: inset 0 -3px 0 var(--color-primary-element);
+}
+
+.header-app-menu-settings__icon {
+	width: 20px;
+	height: 20px;
+	flex: 0 0 auto;
+	margin-inline-start: var(--default-grid-baseline, 4px);
+	background-color: var(--color-main-text);
+	mask: var(--header-app-menu-icon) center / contain no-repeat;
+	-webkit-mask: var(--header-app-menu-icon) center / contain no-repeat;
+}
+
+.header-app-menu-settings__name {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: bold;
+}
+
+.header-app-menu-settings__hide {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.header-app-menu-settings__hide label {
+	cursor: pointer;
+}
+
+.header-app-menu-settings button.header-app-menu-settings__move {
+	width: var(--default-clickable-area, 34px);
+	min-width: 0;
+	height: var(--default-clickable-area, 34px);
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	cursor: pointer;
+}
+
+.header-app-menu-settings button.header-app-menu-settings__move:disabled {
+	cursor: default;
+}
+
+.header-app-menu-settings__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--default-grid-baseline, 4px) * 2);
+	margin-bottom: calc(var(--default-grid-baseline, 4px) * 2);
+}
+
+.header-app-menu-settings__actions button {
+	width: auto;
+	cursor: pointer;
+}
+
+.header-app-menu-settings__actions button:disabled {
+	cursor: default;
+}
