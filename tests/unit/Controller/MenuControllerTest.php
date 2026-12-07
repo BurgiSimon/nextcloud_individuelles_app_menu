@@ -72,12 +72,24 @@ class MenuControllerTest extends TestCase {
 		$this->assertSame(['useOriginalMenu' => true], $this->controller->setDefaultMenu(true)->getData());
 	}
 
+	public function testDefaultLabelsNeedABoolean(): void {
+		$this->settings->expects($this->never())->method('setDefaultAlwaysShowLabels');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller->setDefaultLabels('true')->getStatus());
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller->setDefaultLabels(null)->getStatus());
+	}
+
+	public function testDefaultLabelsAreStored(): void {
+		$this->settings->expects($this->once())->method('setDefaultAlwaysShowLabels')->with(true);
+		$this->settings->method('getDefaultAlwaysShowLabels')->willReturn(true);
+		$this->assertSame(['alwaysShowLabels' => true], $this->controller->setDefaultLabels(true)->getData());
+	}
+
 	public function testMenuFlagsOnlyChangeWhatIsSent(): void {
 		$this->loginAs('alice');
 		$this->request->method('getParams')->willReturn(['hideOverflowButton' => true, '_route' => 'x']);
 		$this->settings->expects($this->once())->method('setHideOverflowButton')->with('alice', true);
 		$this->settings->expects($this->never())->method('setUseOriginalMenu');
-		$this->settings->expects($this->never())->method('setHideUtilityEntry');
+		$this->settings->expects($this->never())->method('setAlwaysShowLabels');
 		$this->assertSame(Http::STATUS_OK, $this->controller->setMenu()->getStatus());
 	}
 
@@ -88,10 +100,35 @@ class MenuControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $this->controller->setMenu()->getStatus());
 	}
 
+	public function testAlwaysShowLabelsIsStoredAndNullForgetsIt(): void {
+		$this->loginAs('alice');
+		$this->request->method('getParams')->willReturnOnConsecutiveCalls(['alwaysShowLabels' => true], ['alwaysShowLabels' => null]);
+		$this->settings->expects($this->exactly(2))->method('setAlwaysShowLabels')
+			->willReturnCallback(function (string $userId, ?bool $value): void {
+				static $expected = [true, null];
+				$this->assertSame('alice', $userId);
+				$this->assertSame(array_shift($expected), $value);
+			});
+		$this->settings->method('getAlwaysShowLabels')->willReturn(true);
+		$this->settings->method('hasUserLabelsChoice')->willReturn(true);
+		$response = $this->controller->setMenu();
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(true, $response->getData()['alwaysShowLabels']);
+		$this->assertSame(true, $response->getData()['hasLabelsChoice']);
+		$this->assertSame(Http::STATUS_OK, $this->controller->setMenu()->getStatus());
+	}
+
 	public function testMenuFlagsRejectNonBooleans(): void {
 		$this->loginAs('alice');
-		$this->request->method('getParams')->willReturn(['hideUtilityEntry' => 'true']);
-		$this->settings->expects($this->never())->method('setHideUtilityEntry');
+		$this->request->method('getParams')->willReturn(['alwaysShowLabels' => 'true']);
+		$this->settings->expects($this->never())->method('setAlwaysShowLabels');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller->setMenu()->getStatus());
+	}
+
+	public function testHideOverflowButtonCannotBeNull(): void {
+		$this->loginAs('alice');
+		$this->request->method('getParams')->willReturn(['hideOverflowButton' => null]);
+		$this->settings->expects($this->never())->method('setHideOverflowButton');
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller->setMenu()->getStatus());
 	}
 
@@ -99,5 +136,12 @@ class MenuControllerTest extends TestCase {
 		$this->loginAs('alice');
 		$this->request->method('getParams')->willReturn([]);
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller->setMenu()->getStatus());
+	}
+
+	public function testTheAppStoreEntrySwitchIsGone(): void {
+		$this->loginAs('alice');
+		$this->request->method('getParams')->willReturn(['hideUtilityEntry' => true]);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller->setMenu()->getStatus());
+		$this->assertArrayNotHasKey('hideUtilityEntry', $this->controller->setMenu()->getData());
 	}
 }

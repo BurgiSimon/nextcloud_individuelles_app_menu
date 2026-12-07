@@ -81,6 +81,23 @@ class MenuSettingsTest extends TestCase {
 		$this->assertTrue($this->settings->getUseOriginalMenu('alice'), 'forgetting the choice follows the admin again');
 	}
 
+	public function testUserFollowsAdminDefaultLabelsUntilChoosing(): void {
+		$this->assertFalse($this->settings->getAlwaysShowLabels('alice'), 'names on hover is the built-in default');
+
+		$this->settings->setDefaultAlwaysShowLabels(true);
+		$this->assertTrue($this->settings->getAlwaysShowLabels('alice'), 'admin default applies');
+		$this->assertFalse($this->settings->hasUserLabelsChoice('alice'));
+
+		$this->settings->setAlwaysShowLabels('alice', false);
+		$this->assertFalse($this->settings->getAlwaysShowLabels('alice'), 'own choice wins');
+		$this->assertTrue($this->settings->hasUserLabelsChoice('alice'));
+		$this->assertFalse($this->settings->hasUserMenuChoice('alice'), 'the menu choice is separate');
+
+		$this->settings->setAlwaysShowLabels('alice', null);
+		$this->assertTrue($this->settings->getAlwaysShowLabels('alice'), 'forgetting the choice follows the admin again');
+		$this->assertArrayNotHasKey(MenuSettings::ALWAYS_SHOW_LABELS, $this->users['alice']);
+	}
+
 	public function testEmptyPersonalOrderFallsBackToAdmin(): void {
 		$this->settings->setUserOrder('alice', ['files', 'deck']);
 		$this->assertSame(['files', 'deck'], $this->settings->getUserOrder('alice'));
@@ -110,6 +127,7 @@ class MenuSettingsTest extends TestCase {
 
 	public function testForUserShape(): void {
 		$this->settings->setDefaultUseOriginalMenu(true);
+		$this->settings->setAlwaysShowLabels('bob', true);
 		$values = $this->settings->forUser('bob');
 		$this->assertSame([
 			'userOrder' => [],
@@ -119,8 +137,20 @@ class MenuSettingsTest extends TestCase {
 			'useOriginalMenu' => true,
 			'defaultUseOriginalMenu' => true,
 			'hasMenuChoice' => false,
+			'alwaysShowLabels' => true,
+			'defaultAlwaysShowLabels' => false,
+			'hasLabelsChoice' => true,
 			'hideOverflowButton' => false,
-			'hideUtilityEntry' => false,
 		], $values);
+	}
+
+	public function testForAdminShape(): void {
+		$this->settings->setDefaultAlwaysShowLabels(true);
+		$this->assertSame([
+			'defaultOrder' => [],
+			'defaultOverflow' => [],
+			'defaultUseOriginalMenu' => false,
+			'defaultAlwaysShowLabels' => true,
+		], $this->settings->forAdmin());
 	}
 }

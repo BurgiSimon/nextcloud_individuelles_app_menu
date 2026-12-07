@@ -1,51 +1,64 @@
 # Header app menu
 
-A Nextcloud app (34 and 35) that shows apps as sortable icons in the header, in the
-style of the navigation bar of Nextcloud 33 and earlier. Anyone who prefers
-Nextcloud's current apps menu can switch back to it.
+A Nextcloud app (34 and 35) that brings back the **classic menu**: apps as sortable
+icons in the header, in the style of the navigation bar of Nextcloud 33 and earlier.
+Anyone who prefers Nextcloud's current **hamburger menu** can switch back to it.
 
-![The header with app icons; hovering the bar shows the app names](screenshots/header-bar.png)
+| Name | What it is |
+|---|---|
+| Classic menu | this app's icon bar in the header |
+| Hamburger menu | Nextcloud's own apps menu |
+
+![The classic menu; hovering the bar shows the app names](screenshots/header-bar.png)
 
 Its features follow the [Better app menu](https://apps.nextcloud.com/apps/better_app_menu)
 app by Timo Triebensky (AGPL-3.0), reimplemented from scratch, with two additions:
 
-- **Admin setting for the default menu.** Administration > Header app menu > *Default menu*
-  decides whether users get the app icons or the original apps menu while they have
-  not made their own choice. The personal checkbox *Use the original apps menu*
-  starts at that value; a user who changes it keeps their choice and can go back to
-  the default with *Use the administrator's default*.
+- **Admin defaults for the menu and the app names.** Administration > Header app menu
+  decides whether users get the classic menu or the hamburger menu (*Default menu*),
+  and whether the classic menu shows the app names only on hover or always
+  (*App names*), while users have not made their own choice. The personal settings
+  start at those values; a user who changes one keeps their choice and can go back
+  to the default with *Use default*.
 - **German translation**, informal (`de`, "du") and formal (`de_DE`, "Sie").
 
 ## Features
 
 - Icons that do not fit go into one *More apps* (⋯) menu and come back when there is room.
-- Hovering the bar shows every app's name under its icon; unread counts show as a dot.
+- App names show under the icons while the bar is hovered, or always (*Always show
+  app names*); unread counts show as a dot.
+
+  ![The classic menu with app names always shown](screenshots/header-bar-names.png)
+
 - In the ⋯ menu, *Allow order modification* lets you drag icons to reorder them, or move
   the focused icon with Alt + arrow key. Dragging an app onto *Hidden in overflow*
   keeps it in the menu.
 - Administrators set a default icon order and the apps kept in the overflow menu
   (Administration > Header app menu). Users follow it until they save their own.
-- Users set their own order, overflow apps, menu choice, and can hide the overflow
-  button or the app store entry (Personal > Appearance and accessibility). While the
-  icon bar is in use, this replaces Nextcloud's own *Navigation bar settings* block;
-  with the original menu chosen, Nextcloud's block is shown again.
+- Users choose their menu and whether app names always show, set their own order and
+  overflow apps, and can hide the overflow button (Personal > Appearance and
+  accessibility). While the classic menu is in use, this replaces Nextcloud's own
+  *Navigation bar settings* block; with the hamburger menu chosen, Nextcloud's block
+  is shown again.
+- The ⋯ menu has no app store entry; administrators reach the apps management through
+  the user menu (*Apps*), as usual.
 - Quick actions from Nextcloud's apps menu (e.g. Office's *Text document*) stay
   reachable in the ⋯ menu.
 
 ## Screenshots
 
-**The ⋯ menu** with apps that do not fit, the app store entry, quick actions and the
-ordering switch (German, dark theme):
+**The ⋯ menu** with the apps that do not fit and the ordering switch (German, dark
+theme). Quick actions of other apps, when there are any, show here too:
 
 <img src="screenshots/overflow-menu-de-dark.png" alt="The overflow menu in German and dark theme" width="560">
 
-**Administration > Header app menu**: the default menu for users, and the default
-icon order with the apps kept in the overflow menu:
+**Administration > Header app menu**: the default menu for users, when app names
+show, and the default icon order with the apps kept in the overflow menu:
 
-<img src="screenshots/admin-settings.png" alt="Admin settings with the default menu choice and the default order" width="640">
+<img src="screenshots/admin-settings.png" alt="Admin settings with the default menu, the app names choice and the default order" width="640">
 
-**Personal > Appearance and accessibility**: each user's own menu, order and
-overflow apps:
+**Personal > Appearance and accessibility**: each user's own menu, app names, order
+and overflow apps:
 
 <img src="screenshots/personal-settings.png" alt="Personal navigation bar settings" width="640">
 
@@ -57,7 +70,7 @@ overflow apps:
    page (or build it yourself with `make appstore`, see below):
 
    ```bash
-   tar -xzf header_app_menu-1.0.0.tar.gz -C /var/www/nextcloud/custom_apps
+   tar -xzf header_app_menu-1.1.0.tar.gz -C /var/www/nextcloud/custom_apps
    ```
 
    or clone this repository under that name:
@@ -96,16 +109,26 @@ sudo -u www-data php occ header_app_menu:import-better-app-menu --overwrite
 
 | Where | Key | Meaning |
 |---|---|---|
-| app config | `default_use_original_menu` | `true`: users get the original menu unless they choose |
+| app config | `default_use_original_menu` | `true`: users get the hamburger menu unless they choose |
+| app config | `default_always_show_labels` | `true`: the classic menu always shows app names unless users choose |
 | app config | `default_order`, `default_overflow` | JSON lists of navigation entry ids |
-| user config | `use_original_menu` | the user's choice; missing = follow the admin |
+| user config | `use_original_menu` | `true`: hamburger menu, `false`: classic menu; missing = follow the admin |
+| user config | `always_show_labels` | the user's choice; missing = follow the admin |
 | user config | `order`, `overflow` | JSON lists; missing = follow the admin |
-| user config | `hide_overflow_button`, `hide_utility_entry` | booleans |
+| user config | `hide_overflow_button` | boolean |
 
-Example: make the original menu the default from the command line:
+The keys keep the names they share with *Better app menu*. Version 1.1.0 removed the
+app store entry and its switch; upgrading deletes the stored `hide_utility_entry` values.
+
+Examples from the command line: make the hamburger menu the default, or always show
+the app names:
 
 ```bash
 sudo -u www-data php occ config:app:set header_app_menu default_use_original_menu --type=boolean --value=true
+```
+
+```bash
+sudo -u www-data php occ config:app:set header_app_menu default_always_show_labels --type=boolean --value=true
 ```
 
 ## Development

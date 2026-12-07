@@ -17,27 +17,34 @@ use OCP\IAppConfig;
  * personal choices. Controllers, settings forms and the header listener all go
  * through here, so the rules live in one place.
  *
+ * The two menus: the classic menu is this app's icon bar; the hamburger menu is
+ * Nextcloud's own apps menu. The stored keys keep their original names
+ * (use_original_menu = hamburger menu), which Better app menu shares.
+ *
  * Admin defaults (app config):
- *   default_order              JSON list of entry ids; missing = Nextcloud order
- *   default_overflow           JSON list of entry ids kept in the overflow menu
- *   default_use_original_menu  bool; true = users get Nextcloud's own menu by default
+ *   default_order               JSON list of entry ids; missing = Nextcloud order
+ *   default_overflow            JSON list of entry ids kept in the overflow menu
+ *   default_use_original_menu   bool; true = users get the hamburger menu by default
+ *   default_always_show_labels  bool; true = the classic menu always shows app names,
+ *                               false = only while hovering the bar
  *
  * Personal values (user config), each missing until the user chooses:
- *   order                      JSON list; missing = follow default_order
- *   overflow                   JSON list, may be "[]"; missing = follow default_overflow
- *   use_original_menu          bool; missing = follow default_use_original_menu
- *   hide_overflow_button       bool
- *   hide_utility_entry         bool
+ *   order                       JSON list; missing = follow default_order
+ *   overflow                    JSON list, may be "[]"; missing = follow default_overflow
+ *   use_original_menu           bool; missing = follow default_use_original_menu
+ *   always_show_labels          bool; missing = follow default_always_show_labels
+ *   hide_overflow_button        bool
  */
 class MenuSettings {
 	public const DEFAULT_ORDER = 'default_order';
 	public const DEFAULT_OVERFLOW = 'default_overflow';
 	public const DEFAULT_USE_ORIGINAL_MENU = 'default_use_original_menu';
+	public const DEFAULT_ALWAYS_SHOW_LABELS = 'default_always_show_labels';
 	public const ORDER = 'order';
 	public const OVERFLOW = 'overflow';
 	public const USE_ORIGINAL_MENU = 'use_original_menu';
+	public const ALWAYS_SHOW_LABELS = 'always_show_labels';
 	public const HIDE_OVERFLOW_BUTTON = 'hide_overflow_button';
-	public const HIDE_UTILITY_ENTRY = 'hide_utility_entry';
 
 	public function __construct(
 		private IAppConfig $appConfig,
@@ -78,6 +85,14 @@ class MenuSettings {
 
 	public function setDefaultUseOriginalMenu(bool $value): void {
 		$this->appConfig->setValueBool(Application::APP_ID, self::DEFAULT_USE_ORIGINAL_MENU, $value);
+	}
+
+	public function getDefaultAlwaysShowLabels(): bool {
+		return $this->appConfig->getValueBool(Application::APP_ID, self::DEFAULT_ALWAYS_SHOW_LABELS, false);
+	}
+
+	public function setDefaultAlwaysShowLabels(bool $value): void {
+		$this->appConfig->setValueBool(Application::APP_ID, self::DEFAULT_ALWAYS_SHOW_LABELS, $value);
 	}
 
 	// Personal values
@@ -133,25 +148,36 @@ class MenuSettings {
 	 * The user's own choice, or the admin default while they have not made one.
 	 */
 	public function getUseOriginalMenu(string $userId): bool {
-		if ($this->hasUserMenuChoice($userId)) {
-			return $this->userConfig->getValueBool($userId, Application::APP_ID, self::USE_ORIGINAL_MENU, false);
-		}
-		return $this->getDefaultUseOriginalMenu();
+		return $this->getUserChoice($userId, self::USE_ORIGINAL_MENU) ?? $this->getDefaultUseOriginalMenu();
 	}
 
 	public function hasUserMenuChoice(string $userId): bool {
-		return $this->userConfig->hasKey($userId, Application::APP_ID, self::USE_ORIGINAL_MENU);
+		return $this->getUserChoice($userId, self::USE_ORIGINAL_MENU) !== null;
 	}
 
 	/**
 	 * @param bool|null $value null forgets the choice, so the admin default applies again
 	 */
 	public function setUseOriginalMenu(string $userId, ?bool $value): void {
-		if ($value === null) {
-			$this->userConfig->deleteUserConfig($userId, Application::APP_ID, self::USE_ORIGINAL_MENU);
-			return;
-		}
-		$this->userConfig->setValueBool($userId, Application::APP_ID, self::USE_ORIGINAL_MENU, $value);
+		$this->setUserChoice($userId, self::USE_ORIGINAL_MENU, $value);
+	}
+
+	/**
+	 * The user's own choice, or the admin default while they have not made one.
+	 */
+	public function getAlwaysShowLabels(string $userId): bool {
+		return $this->getUserChoice($userId, self::ALWAYS_SHOW_LABELS) ?? $this->getDefaultAlwaysShowLabels();
+	}
+
+	public function hasUserLabelsChoice(string $userId): bool {
+		return $this->getUserChoice($userId, self::ALWAYS_SHOW_LABELS) !== null;
+	}
+
+	/**
+	 * @param bool|null $value null forgets the choice, so the admin default applies again
+	 */
+	public function setAlwaysShowLabels(string $userId, ?bool $value): void {
+		$this->setUserChoice($userId, self::ALWAYS_SHOW_LABELS, $value);
 	}
 
 	public function getHideOverflowButton(string $userId): bool {
@@ -160,14 +186,6 @@ class MenuSettings {
 
 	public function setHideOverflowButton(string $userId, bool $value): void {
 		$this->userConfig->setValueBool($userId, Application::APP_ID, self::HIDE_OVERFLOW_BUTTON, $value);
-	}
-
-	public function getHideUtilityEntry(string $userId): bool {
-		return $this->userConfig->getValueBool($userId, Application::APP_ID, self::HIDE_UTILITY_ENTRY, false);
-	}
-
-	public function setHideUtilityEntry(string $userId, bool $value): void {
-		$this->userConfig->setValueBool($userId, Application::APP_ID, self::HIDE_UTILITY_ENTRY, $value);
 	}
 
 	/**
@@ -181,8 +199,10 @@ class MenuSettings {
 	 *     useOriginalMenu: bool,
 	 *     defaultUseOriginalMenu: bool,
 	 *     hasMenuChoice: bool,
+	 *     alwaysShowLabels: bool,
+	 *     defaultAlwaysShowLabels: bool,
+	 *     hasLabelsChoice: bool,
 	 *     hideOverflowButton: bool,
-	 *     hideUtilityEntry: bool,
 	 * }
 	 */
 	public function forUser(string $userId): array {
@@ -194,20 +214,46 @@ class MenuSettings {
 			'useOriginalMenu' => $this->getUseOriginalMenu($userId),
 			'defaultUseOriginalMenu' => $this->getDefaultUseOriginalMenu(),
 			'hasMenuChoice' => $this->hasUserMenuChoice($userId),
+			'alwaysShowLabels' => $this->getAlwaysShowLabels($userId),
+			'defaultAlwaysShowLabels' => $this->getDefaultAlwaysShowLabels(),
+			'hasLabelsChoice' => $this->hasUserLabelsChoice($userId),
 			'hideOverflowButton' => $this->getHideOverflowButton($userId),
-			'hideUtilityEntry' => $this->getHideUtilityEntry($userId),
 		];
 	}
 
 	/**
-	 * @return array{defaultOrder: list<string>, defaultOverflow: list<string>, defaultUseOriginalMenu: bool}
+	 * @return array{defaultOrder: list<string>, defaultOverflow: list<string>, defaultUseOriginalMenu: bool, defaultAlwaysShowLabels: bool}
 	 */
 	public function forAdmin(): array {
 		return [
 			'defaultOrder' => $this->getDefaultOrder(),
 			'defaultOverflow' => $this->getDefaultOverflow(),
 			'defaultUseOriginalMenu' => $this->getDefaultUseOriginalMenu(),
+			'defaultAlwaysShowLabels' => $this->getDefaultAlwaysShowLabels(),
 		];
+	}
+
+	/**
+	 * A personal switch that follows an admin default until the user flips it.
+	 *
+	 * @return bool|null null while the user has not chosen
+	 */
+	private function getUserChoice(string $userId, string $key): ?bool {
+		if (!$this->userConfig->hasKey($userId, Application::APP_ID, $key)) {
+			return null;
+		}
+		return $this->userConfig->getValueBool($userId, Application::APP_ID, $key, false);
+	}
+
+	/**
+	 * @param bool|null $value null forgets the choice
+	 */
+	private function setUserChoice(string $userId, string $key, ?bool $value): void {
+		if ($value === null) {
+			$this->userConfig->deleteUserConfig($userId, Application::APP_ID, $key);
+			return;
+		}
+		$this->userConfig->setValueBool($userId, Application::APP_ID, $key, $value);
 	}
 
 	/** @param list<string> $ids */

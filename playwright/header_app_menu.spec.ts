@@ -29,12 +29,13 @@ async function resetAll(): Promise<void> {
 	await admin.delete(`${API}/admin/order`)
 	await admin.delete(`${API}/admin/overflow`)
 	await admin.put(`${API}/admin/menu`, { data: { useOriginalMenu: false } })
+	await admin.put(`${API}/admin/labels`, { data: { alwaysShowLabels: false } })
 	for (const account of [ADMIN, USER]) {
 		const context = await apiAs(account)
 		await context.delete(`${API}/order`)
 		await context.delete(`${API}/overflow`)
 		const response = await context.put(`${API}/menu`, {
-			data: { useOriginalMenu: null, hideOverflowButton: false, hideUtilityEntry: false },
+			data: { useOriginalMenu: null, alwaysShowLabels: null, hideOverflowButton: false },
 		})
 		expect(response.ok()).toBeTruthy()
 	}
@@ -66,6 +67,11 @@ async function barNames(page: Page): Promise<string[]> {
 	)
 }
 
+/** The computed opacity of the name under the first icon of the bar. */
+async function labelOpacity(page: Page): Promise<string> {
+	return bar(page).locator('.header-app-menu__label').first().evaluate((label) => getComputedStyle(label).opacity)
+}
+
 function saved(page: Page, path: string, method = 'PUT') {
 	return page.waitForResponse((response) => response.url().includes(`/${API}${path}`)
 		&& response.request().method() === method && response.ok())
@@ -74,7 +80,7 @@ function saved(page: Page, path: string, method = 'PUT') {
 test.beforeEach(resetAll)
 test.afterAll(resetAll)
 
-test('the icon bar replaces the apps menu', async ({ page }) => {
+test('the classic menu replaces the hamburger menu', async ({ page }) => {
 	await login(page, USER)
 
 	const files = bar(page).getByRole('link', { name: 'Files', exact: true })
@@ -156,19 +162,23 @@ test('an app kept in the overflow menu leaves the bar', async ({ page }) => {
 	await expect(page.getByRole('group', { name: 'Hidden in overflow' }).getByRole('menuitem', { name: 'Photos' })).toBeVisible()
 })
 
-test('a user can switch to the original apps menu', async ({ page }) => {
+test('a user can switch to the hamburger menu', async ({ page }) => {
 	await login(page, USER)
 	await page.goto('settings/user/theming')
 
 	const nextcloudBlock = page.locator('#settings-personal-theming .settings-section:has([data-test-id="btn-apporder-reset"])')
 	await expect(nextcloudBlock).toBeHidden()
-	await expect(page.locator('#header-app-menu-default-hint')).toHaveText('This follows the default of your administrator.')
+	await expect(page.locator('#header-app-menu-menu-classic')).toBeChecked()
+	await expect(page.locator('#header-app-menu-menu-default-hint')).toHaveText('The default applies.')
 
 	const request = saved(page, '/menu')
-	await page.locator('label[for="header-app-menu-original"]').click()
+	await page.locator('label[for="header-app-menu-menu-hamburger"]').click()
 	await request
-	await expect(page.locator('#header-app-menu-status')).toHaveText('Reload the page to apply this.')
+	await expect(page.locator('#header-app-menu-menu-hamburger')).toBeChecked()
+	await expect(page.locator('#header-app-menu-menu-status')).toHaveText('Reload the page to apply this.')
+	await expect(page.locator('#header-app-menu-menu-default-hint')).toHaveText('The default is the classic menu.')
 	await expect(page.locator('#header-app-menu-order')).toHaveAttribute('aria-disabled', 'true')
+	await expect(page.locator('#header-app-menu-labels')).toBeDisabled()
 	await expect(nextcloudBlock).toBeVisible()
 
 	await page.goto('apps/dashboard/')
@@ -180,9 +190,9 @@ test('the admin decides which menu users get until they choose', async ({ page, 
 	await login(page, ADMIN)
 	await page.goto('settings/admin/header_app_menu')
 	const request = saved(page, '/admin/menu')
-	await page.locator('label[for="header-app-menu-default-original"]').click()
+	await page.locator('label[for="header-app-menu-default-hamburger"]').click()
 	await request
-	await expect(page.locator('#header-app-menu-default-menu-status')).toContainText('original apps menu')
+	await expect(page.locator('#header-app-menu-default-menu-status')).toContainText('hamburger menu')
 
 	const userContext = await browser.newContext()
 	const userPage = await userContext.newPage()
@@ -190,35 +200,119 @@ test('the admin decides which menu users get until they choose', async ({ page, 
 	await expect(userPage.locator('#header .header-app-menu')).toHaveCount(0)
 	await expect(userPage.locator('#header .app-menu')).toBeVisible()
 
-	// The personal checkbox starts at the admin default ...
+	// The personal choice starts at the admin default ...
 	await userPage.goto('settings/user/theming')
-	await expect(userPage.locator('#header-app-menu-original')).toBeChecked()
-	await expect(userPage.locator('#header-app-menu-default-hint')).toHaveText('This follows the default of your administrator.')
-	await expect(userPage.getByRole('button', { name: 'Use the administrator\'s default' })).toBeHidden()
+	const useDefault = userPage.locator('#header-app-menu-menu-follow-default')
+	await expect(userPage.locator('#header-app-menu-menu-hamburger')).toBeChecked()
+	await expect(userPage.locator('#header-app-menu-menu-default-hint')).toHaveText('The default applies.')
+	await expect(useDefault).toBeHidden()
 
 	// ... and the user's own choice wins over it.
 	const choice = saved(userPage, '/menu')
-	await userPage.locator('label[for="header-app-menu-original"]').click()
+	await userPage.locator('label[for="header-app-menu-menu-classic"]').click()
 	await choice
-	await expect(userPage.locator('#header-app-menu-original')).not.toBeChecked()
-	await expect(userPage.locator('#header-app-menu-default-hint')).toHaveText('Your administrator\'s default is the original apps menu.')
+	await expect(userPage.locator('#header-app-menu-menu-classic')).toBeChecked()
+	await expect(userPage.locator('#header-app-menu-menu-default-hint')).toHaveText('The default is the hamburger menu.')
+	await expect(useDefault).toHaveText('Use default')
 	await userPage.goto('apps/dashboard/')
 	await expect(bar(userPage).getByRole('link', { name: 'Files', exact: true })).toBeVisible()
 
 	// Forgetting the choice follows the admin again.
 	await userPage.goto('settings/user/theming')
 	const forget = saved(userPage, '/menu')
-	await userPage.getByRole('button', { name: 'Use the administrator\'s default' }).click()
+	await useDefault.click()
 	await forget
-	await expect(userPage.locator('#header-app-menu-original')).toBeChecked()
-	await expect(userPage.getByRole('button', { name: 'Use the administrator\'s default' })).toBeHidden()
+	await expect(userPage.locator('#header-app-menu-menu-hamburger')).toBeChecked()
+	await expect(useDefault).toBeHidden()
+	await expect(userPage.locator('#header-app-menu-menu-hamburger')).toBeFocused()
 	await userContext.close()
 
-	// Back to icons for everyone without a choice.
+	// Back to the classic menu for everyone without a choice.
 	const back = saved(page, '/admin/menu')
-	await page.locator('label[for="header-app-menu-default-icons"]').click()
+	await page.locator('label[for="header-app-menu-default-classic"]').click()
 	await back
-	await expect(page.locator('#header-app-menu-default-menu-status')).toContainText('app icons')
+	await expect(page.locator('#header-app-menu-default-menu-status')).toContainText('classic menu')
+})
+
+test('app names show on hover, or always when the user chooses so', async ({ page }) => {
+	await page.setViewportSize({ width: 1400, height: 700 })
+	await login(page, USER)
+	await page.mouse.move(700, 600)
+	await expect(bar(page)).not.toHaveClass(/header-app-menu--labels/)
+	await expect.poll(() => labelOpacity(page)).toBe('0')
+	await bar(page).locator('.header-app-menu__list').hover()
+	await expect.poll(() => labelOpacity(page)).toBe('1')
+
+	await page.goto('settings/user/theming')
+	const useDefault = page.locator('#header-app-menu-labels-follow-default')
+	await expect(page.locator('#header-app-menu-labels')).not.toBeChecked()
+	await expect(page.locator('#header-app-menu-labels-default-hint')).toHaveText('The default applies.')
+	await expect(useDefault).toBeHidden()
+	const request = saved(page, '/menu')
+	await page.locator('label[for="header-app-menu-labels"]').click()
+	await request
+	await expect(page.locator('#header-app-menu-labels')).toBeChecked()
+	await expect(page.locator('#header-app-menu-classic-status')).toHaveText('Reload the page to apply this.')
+	await expect(page.locator('#header-app-menu-labels-default-hint')).toHaveText('By default, app names are only shown on hover.')
+	await expect(useDefault).toBeVisible()
+
+	await page.goto('apps/dashboard/')
+	await page.mouse.move(700, 600)
+	await expect(bar(page)).toHaveClass(/header-app-menu--labels/)
+	await expect.poll(() => labelOpacity(page)).toBe('1')
+
+	// "Use default" goes back to names on hover.
+	await page.goto('settings/user/theming')
+	const forget = saved(page, '/menu')
+	await useDefault.click()
+	await forget
+	await expect(page.locator('#header-app-menu-labels')).not.toBeChecked()
+	await expect(useDefault).toBeHidden()
+	await page.goto('apps/dashboard/')
+	await page.mouse.move(700, 600)
+	await expect.poll(() => labelOpacity(page)).toBe('0')
+})
+
+test('the admin decides whether app names always show', async ({ page, browser }) => {
+	await login(page, ADMIN)
+	await page.goto('settings/admin/header_app_menu')
+	await expect(page.locator('#header-app-menu-default-labels-hover')).toBeChecked()
+	const request = saved(page, '/admin/labels')
+	await page.locator('label[for="header-app-menu-default-labels-always"]').click()
+	await request
+	await expect(page.locator('#header-app-menu-default-labels-status')).toHaveText('Users without their own choice now always see the app names.')
+
+	const userContext = await browser.newContext()
+	const userPage = await userContext.newPage()
+	await login(userPage, USER)
+	await userPage.mouse.move(700, 600)
+	await expect(bar(userPage)).toHaveClass(/header-app-menu--labels/)
+	await expect.poll(() => labelOpacity(userPage)).toBe('1')
+	await userPage.goto('settings/user/theming')
+	await expect(userPage.locator('#header-app-menu-labels')).toBeChecked()
+	await expect(userPage.locator('#header-app-menu-labels-default-hint')).toHaveText('The default applies.')
+	await userContext.close()
+
+	await page.reload()
+	await expect(page.locator('#header-app-menu-default-labels-always')).toBeChecked()
+	const back = saved(page, '/admin/labels')
+	await page.locator('label[for="header-app-menu-default-labels-hover"]').click()
+	await back
+	await expect(page.locator('#header-app-menu-default-labels-status')).toHaveText('Users without their own choice now see the app names only on hover.')
+})
+
+test('the overflow menu has no app store entry', async ({ page }) => {
+	await login(page, ADMIN)
+	await page.getByRole('button', { name: 'More apps' }).click()
+	const menu = page.getByRole('menu', { name: 'More apps' })
+	await expect(menu).toBeVisible()
+	await expect(menu.getByRole('menuitem', { name: 'More apps' })).toHaveCount(0)
+	await expect(menu.getByRole('menuitem', { name: 'App store' })).toHaveCount(0)
+	await expect(menu.locator('a[href$="/settings/apps"], a[href^="https://apps.nextcloud.com"]')).toHaveCount(0)
+
+	await page.goto('settings/user/theming')
+	await expect(page.locator('#header-app-menu-personal')).toBeVisible()
+	await expect(page.getByText('app store', { exact: false })).toHaveCount(0)
 })
 
 test('the admin order applies to users without their own order', async ({ page, browser }) => {
@@ -265,8 +359,18 @@ test('German translation', async ({ page }) => {
 
 		await page.goto('settings/user/theming')
 		await expect(page.getByRole('heading', { name: 'Einstellungen der Navigationsleiste' })).toBeVisible()
-		await expect(page.getByText('Ursprüngliches App-Menü verwenden')).toBeVisible()
+		await expect(page.getByRole('radio', { name: 'Klassisches Menü (App-Symbole in der Kopfzeile)' })).toBeChecked()
+		await expect(page.getByRole('radio', { name: 'Hamburger-Menü (App-Menü von Nextcloud)' })).not.toBeChecked()
+		await expect(page.getByRole('heading', { name: 'Klassisches Menü', exact: true })).toBeVisible()
+		await expect(page.getByRole('checkbox', { name: 'App-Namen immer anzeigen' })).not.toBeChecked()
+		await expect(page.locator('#header-app-menu-labels-default-hint')).toHaveText('Es gilt der Standard.')
 		await expect(page.getByRole('button', { name: 'Admin-Reihenfolge verwenden' })).toBeVisible()
+
+		const request = saved(page, '/menu')
+		await page.getByText('App-Namen immer anzeigen').click()
+		await request
+		await expect(page.getByRole('button', { name: 'Standard verwenden' })).toBeVisible()
+		await expect(page.locator('#header-app-menu-labels-default-hint')).toHaveText('Standardmässig erscheinen die App-Namen nur beim Darüberfahren.')
 	} finally {
 		await setLanguage(USER, 'en')
 	}

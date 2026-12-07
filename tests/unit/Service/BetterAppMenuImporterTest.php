@@ -38,7 +38,8 @@ class BetterAppMenuImporterTest extends TestCase {
 			'overflow' => ['alice' => '[]'],
 			'use_original_menu' => ['bob' => true],
 			'hide_overflow_button' => ['alice' => '1'],
-			'hide_utility_entry' => [],
+			// No longer a setting here: the app store entry is never shown.
+			'hide_utility_entry' => ['bob' => '1'],
 		];
 		$userConfig = $this->createMock(IUserConfig::class);
 		$userConfig->method('getValuesByUsers')->willReturnCallback(fn ($appId, $key) => $sourceUsers[$key] ?? []);

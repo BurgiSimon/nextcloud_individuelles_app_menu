@@ -154,6 +154,29 @@
 	opacity: 1;
 }
 
+/*
+ * "Always show app names" (a personal choice, or the admin default): every icon keeps
+ * its name underneath. Hovering then only highlights the app under the pointer and
+ * leaves the other icons, the active mark and the unread dots as they are.
+ */
+#header .header-app-menu--labels .header-app-menu__list .header-app-menu__glyph,
+#header .header-app-menu--labels .header-app-menu__more-button .header-app-menu__glyph {
+	margin-block-end: 1lh;
+}
+
+#header .header-app-menu--labels .header-app-menu__label {
+	opacity: 1;
+}
+
+#header .header-app-menu--labels .header-app-menu__list:hover .header-app-menu__glyph,
+#header .header-app-menu--labels .header-app-menu__list:focus-within .header-app-menu__glyph {
+	opacity: .7;
+}
+
+#header .header-app-menu--labels .header-app-menu__list .header-app-menu__entry--active .header-app-menu__glyph {
+	opacity: 1;
+}
+
 #header .header-app-menu__entry:hover .header-app-menu__glyph,
 #header .header-app-menu__entry:focus-within .header-app-menu__glyph {
 	opacity: 1 !important;
@@ -223,6 +246,13 @@
 #header .header-app-menu__list:hover .header-app-menu__unread,
 #header .header-app-menu__list:focus-within .header-app-menu__unread {
 	opacity: 0;
+}
+
+#header .header-app-menu--labels .header-app-menu__list:hover .header-app-menu__entry--active::after,
+#header .header-app-menu--labels .header-app-menu__list:focus-within .header-app-menu__entry--active::after,
+#header .header-app-menu--labels .header-app-menu__list:hover .header-app-menu__unread,
+#header .header-app-menu--labels .header-app-menu__list:focus-within .header-app-menu__unread {
+	opacity: 1;
 }
 
 /* The overflow menu */

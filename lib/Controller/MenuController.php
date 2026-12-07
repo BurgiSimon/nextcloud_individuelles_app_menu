@@ -73,7 +73,8 @@ class MenuController extends Controller {
 	}
 
 	/**
-	 * Which menu users get while they have not picked one themselves.
+	 * Which menu users get while they have not picked one themselves:
+	 * true for the hamburger menu, false for the classic menu.
 	 */
 	#[FrontpageRoute(verb: 'PUT', url: '/api/admin/menu')]
 	public function setDefaultMenu(mixed $useOriginalMenu = null): JSONResponse {
@@ -82,6 +83,19 @@ class MenuController extends Controller {
 		}
 		$this->settings->setDefaultUseOriginalMenu($useOriginalMenu);
 		return new JSONResponse(['useOriginalMenu' => $this->settings->getDefaultUseOriginalMenu()]);
+	}
+
+	/**
+	 * Whether the classic menu always shows app names (true) or only while hovered
+	 * (false), for users who have not picked this themselves.
+	 */
+	#[FrontpageRoute(verb: 'PUT', url: '/api/admin/labels')]
+	public function setDefaultLabels(mixed $alwaysShowLabels = null): JSONResponse {
+		if (!is_bool($alwaysShowLabels)) {
+			return $this->invalid();
+		}
+		$this->settings->setDefaultAlwaysShowLabels($alwaysShowLabels);
+		return new JSONResponse(['alwaysShowLabels' => $this->settings->getDefaultAlwaysShowLabels()]);
 	}
 
 	// Personal values
@@ -140,7 +154,8 @@ class MenuController extends Controller {
 
 	/**
 	 * Personal switches. Only the flags present in the request change; for
-	 * useOriginalMenu, JSON null forgets the choice so the admin default applies again.
+	 * useOriginalMenu and alwaysShowLabels, JSON null forgets the choice so the
+	 * admin default applies again.
 	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/menu')]
@@ -150,14 +165,15 @@ class MenuController extends Controller {
 			return $this->unauthorized();
 		}
 
+		/** flag => whether null (follow the admin default) is allowed */
+		$flags = ['useOriginalMenu' => true, 'alwaysShowLabels' => true, 'hideOverflowButton' => false];
 		$params = $this->request->getParams();
 		$changes = [];
-		foreach (['useOriginalMenu', 'hideOverflowButton', 'hideUtilityEntry'] as $name) {
+		foreach ($flags as $name => $nullable) {
 			if (!array_key_exists($name, $params)) {
 				continue;
 			}
 			$value = $params[$name];
-			$nullable = $name === 'useOriginalMenu';
 			if (!is_bool($value) && !($nullable && $value === null)) {
 				return $this->invalid();
 			}
@@ -170,16 +186,17 @@ class MenuController extends Controller {
 		foreach ($changes as $name => $value) {
 			match ($name) {
 				'useOriginalMenu' => $this->settings->setUseOriginalMenu($userId, $value),
+				'alwaysShowLabels' => $this->settings->setAlwaysShowLabels($userId, $value),
 				'hideOverflowButton' => $this->settings->setHideOverflowButton($userId, (bool)$value),
-				'hideUtilityEntry' => $this->settings->setHideUtilityEntry($userId, (bool)$value),
 			};
 		}
 
 		return new JSONResponse([
 			'useOriginalMenu' => $this->settings->getUseOriginalMenu($userId),
 			'hasMenuChoice' => $this->settings->hasUserMenuChoice($userId),
+			'alwaysShowLabels' => $this->settings->getAlwaysShowLabels($userId),
+			'hasLabelsChoice' => $this->settings->hasUserLabelsChoice($userId),
 			'hideOverflowButton' => $this->settings->getHideOverflowButton($userId),
-			'hideUtilityEntry' => $this->settings->getHideUtilityEntry($userId),
 		]);
 	}
 

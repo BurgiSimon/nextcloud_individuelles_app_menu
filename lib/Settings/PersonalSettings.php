@@ -19,7 +19,8 @@ use OCP\Settings\ISettings;
 use OCP\Util;
 
 /**
- * Personal > Appearance and accessibility: the user's own menu, order and overflow apps.
+ * Personal > Appearance and accessibility: the user's own menu, app names, order and
+ * overflow apps.
  */
 class PersonalSettings implements ISettings {
 	public function __construct(

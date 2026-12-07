@@ -20,8 +20,9 @@ use OCP\IUserSession;
 use OCP\Util;
 
 /**
- * Loads the icon bar on every logged-in page, unless the user (or, while the user has
- * not chosen, the admin default) wants Nextcloud's original apps menu.
+ * Loads the classic menu (the icon bar) on every logged-in page, unless the user (or,
+ * while the user has not chosen, the admin default) wants the hamburger menu, which is
+ * Nextcloud's own apps menu.
  *
  * @template-implements IEventListener<Event>
  */
@@ -55,8 +56,8 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			'defaultOrder' => $settings['defaultOrder'],
 			'userOverflow' => $settings['userOverflow'],
 			'defaultOverflow' => $settings['defaultOverflow'],
+			'alwaysShowLabels' => $settings['alwaysShowLabels'],
 			'hideOverflowButton' => $settings['hideOverflowButton'],
-			'hideUtilityEntry' => $settings['hideUtilityEntry'],
 		]);
 
 		Util::addStyle(Application::APP_ID, Application::APP_ID . '-main');

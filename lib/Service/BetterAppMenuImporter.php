@@ -29,7 +29,6 @@ class BetterAppMenuImporter {
 		MenuSettings::OVERFLOW => false,
 		MenuSettings::USE_ORIGINAL_MENU => true,
 		MenuSettings::HIDE_OVERFLOW_BUTTON => true,
-		MenuSettings::HIDE_UTILITY_ENTRY => true,
 	];
 
 	/** app config key => key in the source app */
