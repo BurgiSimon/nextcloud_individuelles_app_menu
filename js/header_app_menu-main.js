@@ -288,17 +288,6 @@
 		return response.json()
 	}
 
-	function isAdmin() {
-		try {
-			if (typeof OC().isUserAdmin === 'function') {
-				return OC().isUserAdmin() === true
-			}
-		} catch (error) {
-			// fall through
-		}
-		return root._oc_isadmin === true
-	}
-
 	function isRtl() {
 		const html = doc.documentElement
 		return html.dir === 'rtl' || html.getAttribute('dir') === 'rtl'
@@ -346,7 +335,6 @@
 
 	function createMenu(nav) {
 		const menuState = loadState(APP_ID, 'menu', {}) || {}
-		const settingsNav = loadState('core', 'settingsNavEntries', {}) || {}
 
 		const state = {
 			base: normalizeEntries(loadState('core', 'apps', [])),
@@ -356,32 +344,10 @@
 			userOverflow: Array.isArray(menuState.userOverflow) ? stringList(menuState.userOverflow) : null,
 			defaultOverflow: stringList(menuState.defaultOverflow),
 			hideOverflowButton: menuState.hideOverflowButton === true,
-			utility: null,
+			alwaysShowLabels: menuState.alwaysShowLabels === true,
 			ordering: false,
 			open: false,
 			visible: Number.POSITIVE_INFINITY,
-		}
-
-		if (menuState.hideUtilityEntry !== true) {
-			if (isAdmin()) {
-				state.utility = {
-					id: 'more-apps',
-					name: t('core', 'More apps'),
-					href: generateUrl('/settings/apps'),
-					icon: imagePath('core', 'actions/add'),
-					active: !!(settingsNav.core_apps && settingsNav.core_apps.active),
-					external: false,
-				}
-			} else if (loadState('core', 'appStoreLinkShown', false) === true) {
-				state.utility = {
-					id: 'app-store',
-					name: t('core', 'App store'),
-					href: 'https://apps.nextcloud.com/',
-					icon: imagePath('core', 'actions/add'),
-					active: false,
-					external: true,
-				}
-			}
 		}
 
 		const moreLabel = t(APP_ID, 'More apps')
@@ -502,13 +468,6 @@
 				menu.append(group)
 			}
 
-			if (state.utility) {
-				if (spilled.length > 0 && !showPinned) {
-					menu.append(separator())
-				}
-				menu.append(renderMenuLink(state.utility, false))
-			}
-
 			if (state.actions.length > 0) {
 				if (menu.children.length > 0) {
 					menu.append(separator())
@@ -574,7 +533,6 @@
 
 			const more = el('div', CLS + '__more', { hidden: state.hideOverflowButton })
 			const moreActive = spilled.some((app) => app.active) || pinned.some((app) => app.active)
-				|| !!(state.utility && state.utility.active)
 			more.classList.toggle(CLS + '__more--active', moreActive)
 			const button = el('button', CLS + '__more-button', {
 				type: 'button',
@@ -594,6 +552,7 @@
 			}
 
 			nav.classList.toggle(CLS + '--ordering', state.ordering)
+			nav.classList.toggle(CLS + '--labels', state.alwaysShowLabels)
 			nav.replaceChildren(list, more, status)
 
 			markTruncatedLabels(list)

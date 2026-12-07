@@ -17,8 +17,8 @@ use OCP\Settings\ISettings;
 use OCP\Util;
 
 /**
- * Administration > Header app menu: which menu users get by default, and the
- * default icon order and overflow apps.
+ * Administration > Header app menu: which menu users get by default, whether the
+ * classic menu always shows app names, and the default icon order and overflow apps.
  */
 class AdminSettings implements ISettings {
 	public function __construct(
@@ -37,6 +37,7 @@ class AdminSettings implements ISettings {
 
 		return new TemplateResponse(Application::APP_ID, 'settings/admin', [
 			'defaultUseOriginalMenu' => $this->settings->getDefaultUseOriginalMenu(),
+			'defaultAlwaysShowLabels' => $this->settings->getDefaultAlwaysShowLabels(),
 		], TemplateResponse::RENDER_AS_BLANK);
 	}
 

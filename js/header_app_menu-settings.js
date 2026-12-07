@@ -311,15 +311,11 @@
 		const save = rootEl.querySelector('#header-app-menu-save')
 		const reset = rootEl.querySelector('#header-app-menu-reset')
 		const status = rootEl.querySelector('#header-app-menu-status')
-		const menuStatus = rootEl.querySelector('#header-app-menu-default-menu-status')
-		const radios = Array.from(rootEl.querySelectorAll('input[name="header-app-menu-default-menu"]'))
 
 		const nextcloudIds = entries.map((entry) => entry.id)
 		let savedOrder = stringList(settings.defaultOrder)
 		let savedHidden = stringList(settings.defaultOverflow)
 		let request = 0
-		let menuRequest = 0
-		let defaultUseOriginal = settings.defaultUseOriginalMenu === true
 
 		const sortable = createSortableList(list, {
 			entries,
@@ -386,40 +382,78 @@
 			}
 		})
 
+		bindDefaultSwitch(rootEl, {
+			name: 'header-app-menu-default-menu',
+			trueValue: 'hamburger',
+			path: '/admin/menu',
+			key: 'useOriginalMenu',
+			value: settings.defaultUseOriginalMenu === true,
+			status: rootEl.querySelector('#header-app-menu-default-menu-status'),
+			saved: (value) => value
+				? t('Users without their own choice now get the hamburger menu.')
+				: t('Users without their own choice now get the classic menu.'),
+		})
+		bindDefaultSwitch(rootEl, {
+			name: 'header-app-menu-default-labels',
+			trueValue: 'always',
+			path: '/admin/labels',
+			key: 'alwaysShowLabels',
+			value: settings.defaultAlwaysShowLabels === true,
+			status: rootEl.querySelector('#header-app-menu-default-labels-status'),
+			saved: (value) => value
+				? t('Users without their own choice now always see the app names.')
+				: t('Users without their own choice now see the app names only on hover.'),
+		})
+
+		sortable.set(sortIds(entries, savedOrder), savedHidden)
+		update()
+	}
+
+	/**
+	 * A pair of radios for an admin default that is either on or off. Saves on change
+	 * and puts the radios back when saving fails.
+	 *
+	 * @param {HTMLElement} rootEl
+	 * @param {{ name: string, trueValue: string, path: string, key: string, value: boolean, status: HTMLElement, saved: Function }} options
+	 */
+	function bindDefaultSwitch(rootEl, options) {
+		const radios = Array.from(rootEl.querySelectorAll('input[name="' + options.name + '"]'))
+		let value = options.value
+		let request = 0
+
+		function show(current) {
+			for (const radio of radios) {
+				radio.checked = (radio.value === options.trueValue) === current
+			}
+		}
+
 		for (const radio of radios) {
-			radio.checked = (radio.value === 'original') === defaultUseOriginal
 			radio.addEventListener('change', async () => {
 				if (!radio.checked) {
 					return
 				}
-				const value = radio.value === 'original'
-				const previous = defaultUseOriginal
-				const current = ++menuRequest
-				menuStatus.textContent = ''
+				const previous = value
+				const current = ++request
+				options.status.textContent = ''
 				try {
-					const result = await api('PUT', '/admin/menu', { useOriginalMenu: value })
-					if (current !== menuRequest) {
+					const result = await api('PUT', options.path, { [options.key]: radio.value === options.trueValue })
+					if (current !== request) {
 						return
 					}
-					defaultUseOriginal = result && result.useOriginalMenu === true
-					menuStatus.textContent = defaultUseOriginal
-						? t('Users without their own choice now get the original apps menu.')
-						: t('Users without their own choice now get the app icons in the header.')
+					value = result && result[options.key] === true
+					show(value)
+					options.status.textContent = options.saved(value)
 				} catch (error) {
-					if (current !== menuRequest) {
+					if (current !== request) {
 						return
 					}
-					defaultUseOriginal = previous
-					for (const other of radios) {
-						other.checked = (other.value === 'original') === previous
-					}
-					menuStatus.textContent = t('Could not save the setting')
+					value = previous
+					show(previous)
+					options.status.textContent = t('Could not save the setting')
 				}
 			})
 		}
-
-		sortable.set(sortIds(entries, savedOrder), savedHidden)
-		update()
+		show(value)
 	}
 
 	// ---- personal form
@@ -434,27 +468,44 @@
 		const save = rootEl.querySelector('#header-app-menu-save')
 		const reset = rootEl.querySelector('#header-app-menu-reset')
 		const status = rootEl.querySelector('#header-app-menu-status')
-		const original = rootEl.querySelector('#header-app-menu-original')
+		const menuStatus = rootEl.querySelector('#header-app-menu-menu-status')
+		const classicStatus = rootEl.querySelector('#header-app-menu-classic-status')
+		const menuRadios = Array.from(rootEl.querySelectorAll('input[name="header-app-menu-menu"]'))
+		const labels = rootEl.querySelector('#header-app-menu-labels')
 		const hideOverflow = rootEl.querySelector('#header-app-menu-hide-overflow')
-		const hideUtility = rootEl.querySelector('#header-app-menu-hide-utility')
-		const defaultHint = rootEl.querySelector('#header-app-menu-default-hint')
-		const followDefault = rootEl.querySelector('#header-app-menu-follow-default')
+		const menuHint = rootEl.querySelector('#header-app-menu-menu-default-hint')
+		const menuFollowDefault = rootEl.querySelector('#header-app-menu-menu-follow-default')
+		const labelsHint = rootEl.querySelector('#header-app-menu-labels-default-hint')
+		const labelsFollowDefault = rootEl.querySelector('#header-app-menu-labels-follow-default')
 
 		const defaultOrder = stringList(settings.defaultOrder)
 		const defaultOverflow = stringList(settings.defaultOverflow)
 		const defaultUseOriginal = settings.defaultUseOriginalMenu === true
+		const defaultAlwaysShowLabels = settings.defaultAlwaysShowLabels === true
 		let savedOrder = stringList(settings.userOrder)
 		let customOverflow = Array.isArray(settings.userOverflow)
 		let savedHidden = customOverflow ? stringList(settings.userOverflow) : defaultOverflow.slice()
 		let hasMenuChoice = settings.hasMenuChoice === true
+		let hasLabelsChoice = settings.hasLabelsChoice === true
 		let orderRequest = 0
 		let menuRequest = 0
 
-		original.checked = settings.useOriginalMenu === true
-		hideOverflow.checked = settings.hideOverflowButton === true
-		hideUtility.checked = settings.hideUtilityEntry === true
+		/** true: the hamburger menu (Nextcloud's own), false: the classic menu (this app's icons) */
+		function useHamburger() {
+			return menuRadios.some((radio) => radio.value === 'hamburger' && radio.checked)
+		}
 
-		const locked = () => original.checked === true
+		function setHamburger(value) {
+			for (const radio of menuRadios) {
+				radio.checked = (radio.value === 'hamburger') === value
+			}
+		}
+
+		setHamburger(settings.useOriginalMenu === true)
+		labels.checked = settings.alwaysShowLabels === true
+		hideOverflow.checked = settings.hideOverflowButton === true
+
+		const locked = () => useHamburger()
 		const adminIds = () => sortIds(entries, defaultOrder)
 		const sortable = createSortableList(list, {
 			entries,
@@ -471,16 +522,23 @@
 		function update() {
 			const isLocked = locked()
 			rootEl.classList.toggle(CLS + '--locked', isLocked)
+			labels.disabled = isLocked
+			labelsFollowDefault.disabled = isLocked
 			hideOverflow.disabled = isLocked
-			hideUtility.disabled = isLocked
 			save.disabled = isLocked || entries.length === 0
 			reset.disabled = isLocked || followsAdmin()
-			defaultHint.textContent = hasMenuChoice
+			menuHint.textContent = hasMenuChoice
 				? (defaultUseOriginal
-					? t('Your administrator\'s default is the original apps menu.')
-					: t('Your administrator\'s default is the app icons in the header.'))
-				: t('This follows the default of your administrator.')
-			followDefault.hidden = !hasMenuChoice
+					? t('The default is the hamburger menu.')
+					: t('The default is the classic menu.'))
+				: t('The default applies.')
+			menuFollowDefault.hidden = !hasMenuChoice
+			labelsHint.textContent = hasLabelsChoice
+				? (defaultAlwaysShowLabels
+					? t('By default, app names are always shown.')
+					: t('By default, app names are only shown on hover.'))
+				: t('The default applies.')
+			labelsFollowDefault.hidden = !hasLabelsChoice
 		}
 
 		function setLockedAndRender() {
@@ -558,48 +616,74 @@
 		/**
 		 * @param {object} body the flags to change
 		 * @param {Function} rollback restores the inputs when saving fails
+		 * @param {HTMLElement} where the status element next to the changed input
 		 */
-		async function saveFlags(body, rollback) {
+		async function saveFlags(body, rollback, where) {
 			const current = ++menuRequest
-			status.textContent = ''
+			menuStatus.textContent = ''
+			classicStatus.textContent = ''
 			setLockedAndRender()
 			try {
 				const result = await api('PUT', '/menu', body)
 				if (current !== menuRequest) {
 					return
 				}
-				original.checked = result.useOriginalMenu === true
+				setHamburger(result.useOriginalMenu === true)
+				labels.checked = result.alwaysShowLabels === true
 				hideOverflow.checked = result.hideOverflowButton === true
-				hideUtility.checked = result.hideUtilityEntry === true
 				hasMenuChoice = result.hasMenuChoice === true
+				hasLabelsChoice = result.hasLabelsChoice === true
 				setLockedAndRender()
-				status.textContent = t('Reload the page to apply this.')
+				where.textContent = t('Reload the page to apply this.')
 			} catch (error) {
 				if (current !== menuRequest) {
 					return
 				}
 				rollback()
 				setLockedAndRender()
-				status.textContent = t('Could not save the setting')
+				where.textContent = t('Could not save the setting')
 			}
 		}
 
-		original.addEventListener('change', () => {
-			const value = original.checked
-			saveFlags({ useOriginalMenu: value }, () => { original.checked = !value })
+		for (const radio of menuRadios) {
+			radio.addEventListener('change', () => {
+				if (!radio.checked) {
+					return
+				}
+				const value = radio.value === 'hamburger'
+				saveFlags({ useOriginalMenu: value }, () => setHamburger(!value), menuStatus)
+			})
+		}
+		// The button hides itself once the default applies; keep the keyboard nearby.
+		function focusAfterFollow(button, input) {
+			const active = document.activeElement
+			if (button.hidden && (active === button || active === document.body || active === null)) {
+				input.focus()
+			}
+		}
+
+		menuFollowDefault.addEventListener('click', async () => {
+			const value = useHamburger()
+			setHamburger(defaultUseOriginal)
+			await saveFlags({ useOriginalMenu: null }, () => setHamburger(value), menuStatus)
+			focusAfterFollow(menuFollowDefault, menuRadios.find((radio) => radio.checked) || menuRadios[0])
+		})
+		labels.addEventListener('change', () => {
+			const value = labels.checked
+			saveFlags({ alwaysShowLabels: value }, () => { labels.checked = !value }, classicStatus)
+		})
+		labelsFollowDefault.addEventListener('click', async () => {
+			if (locked()) {
+				return
+			}
+			const value = labels.checked
+			labels.checked = defaultAlwaysShowLabels
+			await saveFlags({ alwaysShowLabels: null }, () => { labels.checked = value }, classicStatus)
+			focusAfterFollow(labelsFollowDefault, labels)
 		})
 		hideOverflow.addEventListener('change', () => {
 			const value = hideOverflow.checked
-			saveFlags({ hideOverflowButton: value }, () => { hideOverflow.checked = !value })
-		})
-		hideUtility.addEventListener('change', () => {
-			const value = hideUtility.checked
-			saveFlags({ hideUtilityEntry: value }, () => { hideUtility.checked = !value })
-		})
-		followDefault.addEventListener('click', () => {
-			const value = original.checked
-			original.checked = defaultUseOriginal
-			saveFlags({ useOriginalMenu: null }, () => { original.checked = value })
+			saveFlags({ hideOverflowButton: value }, () => { hideOverflow.checked = !value }, classicStatus)
 		})
 
 		sortable.set(sortIds(entries, savedOrder.length > 0 ? savedOrder : defaultOrder), savedHidden)

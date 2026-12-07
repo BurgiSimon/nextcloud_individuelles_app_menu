@@ -10,28 +10,30 @@
 	<summary>Show apps as sortable icons in the header</summary>
 	<summary lang="de">Apps als sortierbare Symbole in der Kopfzeile anzeigen</summary>
 	<description><![CDATA[
-Shows apps as drag & drop sortable icons in the header, in the style of the navigation bar from Nextcloud 33 and earlier.
-Anyone who prefers the current menu can switch back to it.
+Brings back the classic menu: apps as drag & drop sortable icons in the header, in the style of the navigation bar from Nextcloud 33 and earlier.
+Anyone who prefers Nextcloud's current hamburger menu can switch back to it.
 
 - Icons that do not fit go into one "More apps" menu and return when the header has room again.
+- App names show while hovering the bar, or always; each user can choose.
 - Administrators set a default order and can keep chosen apps in the overflow menu.
-- Administrators choose whether users get the icon bar or the original apps menu by default.
-- Each user inherits the defaults until they save their own order, rearrange icons, hide apps in the overflow menu or pick a menu.
-- The original apps menu keeps Nextcloud's own order.
+- Administrators choose whether users get the classic menu or the hamburger menu by default, and whether app names always show.
+- Each user inherits the defaults until they save their own order, rearrange icons, hide apps in the overflow menu or make their own choice.
+- The hamburger menu keeps Nextcloud's own order.
 - Settings of the "Better app menu" app are imported on installation.
 ]]></description>
 	<description lang="de"><![CDATA[
-Zeigt Apps als per Drag & Drop sortierbare Symbole in der Kopfzeile, im Stil der Navigationsleiste von Nextcloud 33 und älter.
-Wer das aktuelle Menü bevorzugt, kann zu diesem zurückwechseln.
+Bringt das klassische Menü zurück: Apps als per Drag & Drop sortierbare Symbole in der Kopfzeile, im Stil der Navigationsleiste von Nextcloud 33 und älter.
+Wer das aktuelle Hamburger-Menü von Nextcloud bevorzugt, kann zu diesem zurückwechseln.
 
 - Symbole, die nicht passen, landen in einem Menü „Weitere Apps“ und kehren zurück, sobald wieder Platz ist.
+- App-Namen erscheinen beim Darüberfahren oder immer; das kann jeder Benutzer selbst wählen.
 - Administratoren legen eine Standardreihenfolge fest und können ausgewählte Apps im Überlaufmenü behalten.
-- Administratoren bestimmen, ob Benutzer standardmässig die App-Symbole oder das ursprüngliche App-Menü erhalten.
-- Benutzer übernehmen die Vorgaben, bis sie eine eigene Reihenfolge speichern, Symbole umordnen, Apps ins Überlaufmenü verschieben oder ein Menü wählen.
-- Das ursprüngliche App-Menü behält die Reihenfolge von Nextcloud.
+- Administratoren bestimmen, ob Benutzer standardmässig das klassische Menü oder das Hamburger-Menü erhalten und ob die App-Namen immer erscheinen.
+- Benutzer übernehmen die Vorgaben, bis sie eine eigene Reihenfolge speichern, Symbole umordnen, Apps ins Überlaufmenü verschieben oder selbst etwas wählen.
+- Das Hamburger-Menü behält die Reihenfolge von Nextcloud.
 - Einstellungen der App „Better app menu“ werden bei der Installation übernommen.
 ]]></description>
-	<version>1.0.1</version>
+	<version>1.1.0</version>
 	<licence>agpl</licence>
 	<author homepage="https://github.com/BurgiSimon">BurgiSimon</author>
 	<namespace>HeaderAppMenu</namespace>
@@ -44,6 +46,9 @@ Wer das aktuelle Menü bevorzugt, kann zu diesem zurückwechseln.
 		<nextcloud min-version="34" max-version="35"/>
 	</dependencies>
 	<repair-steps>
+		<post-migration>
+			<step>OCA\HeaderAppMenu\Migration\RemoveAppStoreEntrySetting</step>
+		</post-migration>
 		<install>
 			<step>OCA\HeaderAppMenu\Migration\ImportBetterAppMenuSettings</step>
 		</install>
