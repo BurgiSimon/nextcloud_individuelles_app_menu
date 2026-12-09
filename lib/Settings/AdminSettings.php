@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace OCA\HeaderAppMenu\Settings;
 
 use OCA\HeaderAppMenu\AppInfo\Application;
+use OCA\HeaderAppMenu\Service\AppName;
 use OCA\HeaderAppMenu\Service\MenuSettings;
 use OCA\HeaderAppMenu\Service\NavigationEntries;
 use OCP\AppFramework\Http\TemplateResponse;
@@ -23,6 +24,7 @@ use OCP\Util;
 class AdminSettings implements ISettings {
 	public function __construct(
 		private IInitialState $initialState,
+		private AppName $appName,
 		private MenuSettings $settings,
 		private NavigationEntries $navigationEntries,
 	) {
@@ -36,6 +38,7 @@ class AdminSettings implements ISettings {
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-settings');
 
 		return new TemplateResponse(Application::APP_ID, 'settings/admin', [
+			'appName' => $this->appName->get(),
 			'defaultUseOriginalMenu' => $this->settings->getDefaultUseOriginalMenu(),
 			'defaultAlwaysShowLabels' => $this->settings->getDefaultAlwaysShowLabels(),
 		], TemplateResponse::RENDER_AS_BLANK);

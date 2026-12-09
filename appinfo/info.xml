@@ -33,7 +33,7 @@ Wer das aktuelle Hamburger-Menü von Nextcloud bevorzugt, kann zu diesem zurück
 - Das Hamburger-Menü behält die Reihenfolge von Nextcloud.
 - Einstellungen der App „Better app menu“ werden bei der Installation übernommen.
 ]]></description>
-	<version>1.1.0</version>
+	<version>1.2.0</version>
 	<licence>agpl</licence>
 	<author homepage="https://github.com/BurgiSimon">BurgiSimon</author>
 	<namespace>HeaderAppMenu</namespace>

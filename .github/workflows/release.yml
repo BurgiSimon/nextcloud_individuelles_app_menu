@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Builds the app tarball and attaches it, with its SHA-256 checksum, to a GitHub release.
+# Builds the app tarballs and attaches them, with their SHA-256 checksums, to a GitHub
+# release: the standard edition and the AIO edition, which differs only in its name
+# ("App-Menü AIO"; see tools/edition.py).
 #
 # - Publishing a release runs this automatically. The release tag must match <version>
 #   in appinfo/info.xml, with or without a leading "v" (v1.2.0 or 1.2.0).
@@ -101,6 +103,7 @@ jobs:
             echo "APP_ID=$app"
             echo "VERSION=$version"
             echo "TARBALL=build/artifacts/$app-$version.tar.gz"
+            echo "TARBALL_AIO=build/artifacts/$app-aio-$version.tar.gz"
           } >> "$GITHUB_ENV"
 
       - name: Install build tools
@@ -109,35 +112,54 @@ jobs:
           sudo apt-get install -y --no-install-recommends libxml2-utils rsync
 
       # Validates appinfo/info.xml against the app store schema, then packages
-      # everything not listed in .nextcloudignore.
-      - name: Build the tarball
-        run: make appstore
+      # everything not listed in .nextcloudignore, once per edition.
+      - name: Build the tarballs
+        run: make appstore-all
 
-      - name: Check the tarball
+      - name: Check the tarballs
         run: |
-          test -f "$TARBALL"
-          listing=$(tar -tzf "$TARBALL")
-          for required in appinfo/info.xml lib/AppInfo/Application.php "js/$APP_ID-main.js" l10n/de.js; do
-            if ! grep -qxF "$APP_ID/$required" <<< "$listing"; then
-              echo "::error::$required is missing from the tarball."
+          for tarball in "$TARBALL" "$TARBALL_AIO"; do
+            test -f "$tarball"
+            listing=$(tar -tzf "$tarball")
+            for required in appinfo/info.xml lib/AppInfo/Application.php "js/$APP_ID-main.js" l10n/de.js; do
+              if ! grep -qxF "$APP_ID/$required" <<< "$listing"; then
+                echo "::error::$required is missing from $tarball."
+                exit 1
+              fi
+            done
+            if grep -v "^$APP_ID/" <<< "$listing"; then
+              echo "::error::Everything in $tarball must be inside $APP_ID/."
               exit 1
             fi
+            if grep -E "^$APP_ID/(\.github|tests|tools|vendor|node_modules|playwright|screenshots|build)/" <<< "$listing"; then
+              echo "::error::Development files ended up in $tarball; check .nextcloudignore."
+              exit 1
+            fi
+            (cd "$(dirname "$tarball")" && sha256sum "$(basename "$tarball")" > "$(basename "$tarball").sha256")
+            cat "$tarball.sha256"
           done
-          if grep -v "^$APP_ID/" <<< "$listing"; then
-            echo "::error::Everything in the tarball must be inside $APP_ID/."
+
+          # The editions differ in the names in appinfo/info.xml and nowhere else.
+          mkdir -p build/compare/standard build/compare/aio
+          tar -xzf "$TARBALL" -C build/compare/standard
+          tar -xzf "$TARBALL_AIO" -C build/compare/aio
+          differences=$(diff -r build/compare/standard build/compare/aio | grep '^[<>]' || true)
+          unexpected=$(grep -vE '^[<>] [[:space:]]*<name( lang="[A-Za-z_]+")?>[^<]*</name>$' <<< "$differences" || true)
+          if [ -z "$differences" ] || [ -n "$unexpected" ]; then
+            echo "::error::The AIO edition must differ from the standard one only in its <name> elements."
+            diff -r build/compare/standard build/compare/aio || true
             exit 1
           fi
-          if grep -E "^$APP_ID/(\.github|tests|vendor|node_modules|playwright|screenshots|build)/" <<< "$listing"; then
-            echo "::error::Development files ended up in the tarball; check .nextcloudignore."
+          if ! grep -q '^>.* AIO</name>$' <<< "$differences"; then
+            echo "::error::The AIO edition's name does not end in AIO."
             exit 1
           fi
-          (cd "$(dirname "$TARBALL")" && sha256sum "$(basename "$TARBALL")" > "$(basename "$TARBALL").sha256")
-          cat "$TARBALL.sha256"
+          echo "$differences"
 
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "$TARBALL" "$TARBALL.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" "$TARBALL" "$TARBALL.sha256" "$TARBALL_AIO" "$TARBALL_AIO.sha256" --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Summary
         run: |
@@ -148,4 +170,6 @@ jobs:
             echo
             echo "- \`$(basename "$TARBALL")\`"
             echo "- \`$(basename "$TARBALL").sha256\`: \`$(cut -d ' ' -f 1 "$TARBALL.sha256")\`"
+            echo "- \`$(basename "$TARBALL_AIO")\` (AIO edition)"
+            echo "- \`$(basename "$TARBALL_AIO").sha256\`: \`$(cut -d ' ' -f 1 "$TARBALL_AIO.sha256")\`"
           } >> "$GITHUB_STEP_SUMMARY"

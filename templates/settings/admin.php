@@ -5,7 +5,7 @@
  * Administration > Header app menu. The list is filled by js/header_app_menu-settings.js
  * from initial state; the radios are rendered here so they work at once.
  *
- * @var array{defaultUseOriginalMenu: bool, defaultAlwaysShowLabels: bool} $_
+ * @var array{appName: string, defaultUseOriginalMenu: bool, defaultAlwaysShowLabels: bool} $_
  * @var \OCP\IL10N $l
  */
 $useOriginal = !empty($_['defaultUseOriginalMenu']);
@@ -13,7 +13,7 @@ $alwaysShowLabels = !empty($_['defaultAlwaysShowLabels']);
 $checked = static fn (bool $value): string => $value ? ' checked="checked"' : '';
 ?>
 <div id="header-app-menu-admin" class="section header-app-menu-settings" data-mode="admin">
-	<h2><?php p($l->t('Header app menu')); ?></h2>
+	<h2><?php p($_['appName']); ?></h2>
 
 	<h3 id="header-app-menu-default-menu-heading"><?php p($l->t('Default menu')); ?></h3>
 	<p class="settings-hint"><?php p($l->t('The menu users get until they choose one themselves under Personal settings > Appearance and accessibility.')); ?></p>
