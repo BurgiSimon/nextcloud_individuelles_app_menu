@@ -9,13 +9,13 @@ declare(strict_types=1);
 namespace OCA\HeaderAppMenu\Settings;
 
 use OCA\HeaderAppMenu\AppInfo\Application;
-use OCP\IL10N;
+use OCA\HeaderAppMenu\Service\AppName;
 use OCP\IURLGenerator;
 use OCP\Settings\IIconSection;
 
 class AdminSection implements IIconSection {
 	public function __construct(
-		private IL10N $l,
+		private AppName $appName,
 		private IURLGenerator $urlGenerator,
 	) {
 	}
@@ -25,7 +25,8 @@ class AdminSection implements IIconSection {
 	}
 
 	public function getName(): string {
-		return $this->l->t('Header app menu');
+		// From info.xml, so the AIO edition reads "App-Menü AIO" here too.
+		return $this->appName->get();
 	}
 
 	public function getPriority(): int {

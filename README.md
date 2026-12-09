@@ -70,7 +70,7 @@ and overflow apps:
    page (or build it yourself with `make appstore`, see below):
 
    ```bash
-   tar -xzf header_app_menu-1.1.0.tar.gz -C /var/www/nextcloud/custom_apps
+   tar -xzf header_app_menu-1.2.0.tar.gz -C /var/www/nextcloud/custom_apps
    ```
 
    or clone this repository under that name:
@@ -104,6 +104,29 @@ To copy them again later, for example after users changed them in the old app:
 ```bash
 sudo -u www-data php occ header_app_menu:import-better-app-menu --overwrite
 ```
+
+## AIO edition
+
+Each release also comes as an **AIO edition**, `header_app_menu-aio-<version>.tar.gz`:
+the same app, named **App-Menü AIO** (*Header app menu AIO* in English) in the apps
+list and in Administration, so it is clear at a glance that it is our build.
+
+| | Standard edition | AIO edition |
+|---|---|---|
+| Tarball | `header_app_menu-<version>.tar.gz` | `header_app_menu-aio-<version>.tar.gz` |
+| Name (German) | App-Menü in der Kopfzeile | App-Menü AIO |
+| Name (English) | Header app menu | Header app menu AIO |
+
+Everything else is identical: the code, the app id `header_app_menu`, the folder name,
+the `occ` commands and the stored settings. Install it the same way (step 1 above, with
+the AIO tarball). Because the id is the same, one Nextcloud runs one of the two at a
+time, and switching edition is just replacing the folder: settings stay, nothing has to
+be enabled again.
+
+Only `appinfo/info.xml` differs. The app reads its name from there
+(`lib/Service/AppName.php`), and `tools/edition.py` changes it while packaging; the
+source tree is always the standard edition. To rename the edition, edit `EDITIONS` in
+`tools/edition.py`.
 
 ## Stored values
 
@@ -144,21 +167,26 @@ The frontend is plain JavaScript (`js/`, `css/`), so there is no build step.
 | `npm ci && npx playwright test` | browser tests against a running Nextcloud with the app enabled; see `playwright.config.ts` for the URL and accounts |
 | `make l10n` | regenerate `l10n/` from `l10n/translations.py` |
 | `make appstore` | validate `info.xml` and write `build/artifacts/header_app_menu-<version>.tar.gz` |
+| `make appstore EDITION=aio` | the same for the AIO edition: `build/artifacts/header_app_menu-aio-<version>.tar.gz` |
+| `make appstore-all` | both tarballs |
 
 ## Releasing
 
 1. Set the new `<version>` in `appinfo/info.xml`, commit and push to `main`.
 2. On GitHub, open *Releases > Draft a new release*, create the tag `v<version>`
-   (for example `v1.1.0`) on `main`, and publish the release.
+   (for example `v1.2.0`) on `main`, and publish the release.
 3. The *Release tarball* workflow (`.github/workflows/release.yml`) then runs the unit
-   tests, builds `header_app_menu-<version>.tar.gz` with `make appstore`, and attaches
-   it to the release together with a `.sha256` checksum file. If the tag does not match
-   the version in `info.xml`, it stops without attaching anything.
+   tests, builds `header_app_menu-<version>.tar.gz` and the AIO edition
+   `header_app_menu-aio-<version>.tar.gz` with `make appstore-all`, checks that the two
+   differ only in their name, and attaches both to the release, each with a `.sha256`
+   checksum file. If the tag does not match the version in `info.xml`, it stops without
+   attaching anything.
 
 GitHub takes the workflow for a release from the tagged commit, so a release whose tag
 points at a commit from before the workflow existed (such as `v1.0.0`) does not start
 it. For those, open *Actions > Release tarball > Run workflow* and enter the tag.
-Running the workflow again replaces the attached files.
+Running the workflow again replaces the attached files. Releases before 1.2.0 cannot
+get an AIO tarball this way: their tagged code has no AIO edition yet.
 
 ## License
 
